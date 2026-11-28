@@ -12,6 +12,13 @@
   </h3>
   <div id="planner-deaths">
     @if (open()) {
+      <cdt-planner-spots
+        [players]="party()"
+        [spots]="spots()"
+        [edited]="edited()"
+        (picked)="setSpot($event)"
+        (restored)="resetSpots()"
+      />
       @if (deaths().length) {
         <p class="note">
           As it was played, from the log: who died to what, why, and who is to blame. Deaths after a wipe was under way

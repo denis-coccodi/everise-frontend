@@ -26,14 +26,15 @@ const hit = (at: number, target: number, action: number, extra: Partial<Timeline
   tick: false,
   statuses: [],
   hp: 140_000,
+  position: null,
   ...extra,
 });
 
-// Eight players (1-2 tanks, 3-4 healers, 5-8 DPS) and a raidwide on
+// Eight players (1-2 tanks, 3-4 healers, 5-6 melee, 7-8 ranged) and a raidwide on
 // everyone at 10s, 20s and 30s, Reprisal up for the first two.
 function timeline(extra: Partial<PullTimeline> = {}): PullTimeline {
   const party = [1, 2, 3, 4, 5, 6, 7, 8];
-  const role = (id: number) => (id <= 2 ? 'tank' : id <= 4 ? 'healer' : 'dps');
+  const role = (id: number) => (id <= 2 ? 'tank' : id <= 4 ? 'healer' : id <= 6 ? 'melee' : 'ranged');
   const raidwides = [10_000, 20_000, 30_000].flatMap((at) => party.map((p) => hit(at, p, RAIDWIDE)));
   return {
     code: 'aBcD1234eFgH5678',
@@ -106,6 +107,51 @@ describe('playedDeaths', () => {
     expect(deaths[0].reason).toBe(
       "Twin Stack (the 2nd time this pull, at 1:00) is shared by the whole party, but Player 7 (NIN) and Player 8 (NIN) weren't in it, so the 6 in it took more.",
     );
+  });
+
+  it('blames the light party members missing from a short light-party stack', () => {
+    // Spots in party order: MT 1, OT 2, H1 3, H2 4, M1 5, M2 6, and 7, 8 as
+    // R1, R2. Light party 1 is 1, 3, 5, 7; light party 2 is 2, 4, 6, 8.
+    const base = timeline();
+    const at = (x: number) => ({ position: { x, y: 100 } });
+    const clean = [1, 3, 5, 7]
+      .map((p) => hit(40_000, p, STACK, at(90)))
+      .concat([2, 4, 6, 8].map((p) => hit(40_000, p, STACK, at(110))));
+    // At 60s, 8 goes to the other stack and 6 to neither: 2 and 4 take it alone.
+    const west = [1, 3, 5, 7, 8].map((p) => hit(60_000, p, STACK, at(90)));
+    const east = [2, 4].map((p) =>
+      hit(60_000, p, STACK, { ...at(110), unmitigated: 200_000, amount: 200_000, overkill: 60_000 }),
+    );
+    const [death] = deathsOf({
+      ...base,
+      damage: [...base.damage, ...clean, ...west, ...east],
+      deaths: [{ at: 61_000, player: 4, action: STACK, source: 13 }],
+    });
+    expect([death.cause, death.blame]).toEqual(['missedShare', [6, 8]]);
+    expect(death.reason).toBe(
+      "Twin Stack (the 2nd time this pull, at 1:00) is taken by each light party in its own stack. Player 4 (WHM)'s stack (light party 2) was missing Player 6 (NIN) and Player 8 (NIN) (Player 8 (NIN) stood in the other stack; Player 6 (NIN) was in neither), so the 2 in it took more.",
+    );
+  });
+
+  it('judges a stack by the spots given, where the log guessed them wrong', () => {
+    const base = timeline();
+    const at = (x: number) => ({ position: { x, y: 100 } });
+    const west = [1, 3, 5, 7].map((p) => hit(40_000, p, STACK, at(90)));
+    const east = [2, 4, 6, 8].map((p) => hit(40_000, p, STACK, at(110)));
+    const short = [1, 3, 5].map((p) => hit(60_000, p, STACK, at(90)));
+    const dying = hit(60_000, 7, STACK, { ...at(90), unmitigated: 200_000, amount: 200_000, overkill: 60_000 });
+    const rest = [2, 4, 6].map((p) => hit(60_000, p, STACK, at(110)));
+    // 8 is R1 here (light party 1) and 7 R2: 8 belongs in the west stack.
+    const [death] = playedDeaths(
+      {
+        ...base,
+        damage: [...base.damage, ...west, ...east, ...short, dying, ...rest],
+        deaths: [{ at: 61_000, player: 7, action: STACK, source: 13 }],
+      },
+      actionCatalog(),
+      { 1: 'MT', 2: 'OT', 3: 'H1', 4: 'H2', 5: 'M1', 6: 'M2', 7: 'R2', 8: 'R1' },
+    );
+    expect(death.blame).toEqual([8]);
   });
 
   it('blames a player who failed a mechanic themselves', () => {

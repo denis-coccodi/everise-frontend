@@ -24,3 +24,11 @@ export interface PlayedDeath {
   // What happened, in words.
   reason: string;
 }
+
+// A player's spot in the party, as strategies name them: main and off
+// tank, the two healers, the two melee and the two ranged. The light
+// parties are MT, H1, M1, R1 and OT, H2, M2, R2.
+export type Spot = 'MT' | 'OT' | 'H1' | 'H2' | 'M1' | 'M2' | 'R1' | 'R2';
+
+// Each player's spot, by their id.
+export type Spots = Record<number, Spot>;

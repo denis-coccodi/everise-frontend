@@ -1,6 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DeathCause, PlannerStore, PlayedDeath, playedDeaths, pullClock } from '@everise/planner/data-access';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  DeathCause,
+  PlannerStore,
+  PlayedDeath,
+  Spot,
+  Spots,
+  autoSpots,
+  playedDeaths,
+  pullClock,
+} from '@everise/planner/data-access';
 import { readFold, saveFold } from '../fold-state';
+import { SpotsComponent } from '../spots/spots.component';
+import { readSpots, saveSpots } from './spots-state';
 
 // The pull's deaths as they were played, before any replanning: when each
 // player died, to what, why, and who is to blame. A section that folds away
@@ -9,15 +20,31 @@ import { readFold, saveFold } from '../fold-state';
   selector: 'cdt-planner-deaths',
   templateUrl: './deaths.component.html',
   styleUrls: ['../fold.scss', './deaths.component.scss'],
+  imports: [SpotsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeathsComponent {
   private readonly store = inject(PlannerStore);
   protected readonly open = signal(readFold(FOLD_KEY));
 
+  // Each player's spot: the log's, with the player's changes (kept by report).
+  private readonly edits = signal<Spots>({});
+  private readonly loaded = effect(() => this.edits.set(readSpots(this.store.code())));
+  private readonly logSpots = computed<Spots>(() =>
+    this.store.pull.hasValue() ? autoSpots(this.store.pull.value()) : {},
+  );
+  protected readonly spots = computed<Spots>(() => ({ ...this.logSpots(), ...this.edits() }));
+  protected readonly edited = computed(() => Object.keys(this.edits()).length > 0);
+  protected readonly party = computed(() =>
+    (this.store.pull.hasValue() ? this.store.pull.value().players : []).map((p) => ({
+      id: p.id,
+      name: this.name(p.id),
+    })),
+  );
+
   protected readonly deaths = computed<PlayedDeath[]>(() => {
     const { pull, catalog } = this.store;
-    return pull.hasValue() && catalog.hasValue() ? playedDeaths(pull.value(), catalog.value()) : [];
+    return pull.hasValue() && catalog.hasValue() ? playedDeaths(pull.value(), catalog.value(), this.spots()) : [];
   });
   private readonly names = computed(
     () =>
@@ -52,6 +79,16 @@ export class DeathsComponent {
   protected blameOf(death: PlayedDeath) {
     if (death.blame.length) return death.blame.map((p) => this.name(p)).join(', ');
     return death.cause === 'wipe' ? 'Nobody: the boss wasn’t killed in time' : 'Nobody the log can name';
+  }
+
+  protected setSpot({ player, spot }: { player: number; spot: Spot }) {
+    this.edits.update((e) => ({ ...e, [player]: spot }));
+    saveSpots(this.store.code(), this.edits());
+  }
+
+  protected resetSpots() {
+    this.edits.set({});
+    saveSpots(this.store.code(), {});
   }
 
   protected toggle() {

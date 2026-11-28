@@ -5469,6 +5469,10 @@ export interface components {
         tick: boolean;
         statuses: number[];
         hp: number | null;
+        position: {
+          x: number;
+          y: number;
+        } | null;
       }[];
       heals: {
         at: number;

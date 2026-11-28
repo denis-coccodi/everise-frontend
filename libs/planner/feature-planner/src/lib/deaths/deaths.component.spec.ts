@@ -1,7 +1,12 @@
 import { pullTimeline, renderPull } from '../planner-page-testing';
 
+const SPOTS_KEY = 'planner.spots.aBcD1234eFgH5678';
+
 describe('DeathsComponent', () => {
-  beforeEach(() => localStorage.removeItem('planner.deaths'));
+  beforeEach(() => {
+    localStorage.removeItem('planner.deaths');
+    localStorage.removeItem(SPOTS_KEY);
+  });
 
   it("lists the pull's deaths as played, with why and who is to blame", async () => {
     const { page } = await renderPull();
@@ -20,7 +25,7 @@ describe('DeathsComponent', () => {
   it('says when nobody died', async () => {
     const { page } = await renderPull({ ...pullTimeline(), deaths: [] });
     expect(page.querySelector('#planner-deaths-heading button')?.textContent?.trim()).toBe('Deaths in this pull (0)');
-    expect(page.querySelector('#planner-deaths')?.textContent?.trim()).toBe('Nobody died in this pull.');
+    expect(page.querySelector('#planner-deaths .note')?.textContent?.trim()).toBe('Nobody died in this pull.');
   });
 
   it('folds away, and remembers it', async () => {
@@ -33,5 +38,26 @@ describe('DeathsComponent', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(page.querySelector('#planner-deaths .death')).toBeNull();
     expect(localStorage.getItem('planner.deaths')).toBe('closed');
+  });
+
+  it("keeps the spots a player changes for the report, and gives the log's back", async () => {
+    const { page, fixture } = await renderPull();
+    const spot = () => page.querySelector<HTMLSelectElement>('#planner-spot-1');
+    expect(spot()?.value).toBe('MT');
+
+    const select = spot();
+    if (!select) throw new Error('no dropdown');
+    select.value = 'OT';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(JSON.parse(localStorage.getItem(SPOTS_KEY) ?? '{}')).toEqual({ 1: 'OT' });
+
+    const reset = [...page.querySelectorAll<HTMLButtonElement>('#planner-deaths button')].find((b) =>
+      b.textContent?.includes('Use the spots from the log'),
+    );
+    reset?.click();
+    fixture.detectChanges();
+    expect(localStorage.getItem(SPOTS_KEY)).toBeNull();
+    expect(spot()?.value).toBe('MT');
   });
 });
