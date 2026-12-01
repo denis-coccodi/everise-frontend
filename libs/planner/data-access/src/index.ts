@@ -16,6 +16,7 @@ export { deathGuide } from './lib/fight-strategy';
 export { StrategiesStore } from './lib/strategies.store';
 export type { DeathGuide, WtfdigFight, WtfdigIndex } from './lib/fight-strategy.model';
 export { SPOTS, autoSpots, lightParty } from './lib/played-deaths-spots';
+export { clockSpots, clockVotes } from './lib/played-deaths-clock';
 export type { DeathCause, PlayedDeath, PullSnapshot, Spot, Spots } from './lib/played-deaths.model';
 export { hpCurves, lowest, lowestPerBucket, shareAt } from './lib/hp-curves';
 export type { HpCurve, HpMark, HpPoint } from './lib/hp-curves.model';

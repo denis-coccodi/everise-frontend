@@ -16,9 +16,12 @@ export function lightParty(spot: Spot): 1 | 2 {
 // boss auto-attacks most; H1 the regen healer (White Mage, Astrologian), H2
 // the shield healer; the melee and ranged in the main tank's light party
 // are M1 and R1, from where they stood when the party split into two
-// groups (a light-party stack), else in party order. The player can change
-// any of them.
-export function autoSpots(timeline: PullTimeline): Spots {
+// groups (a light-party stack), else in party order. With the strategy's
+// clock spots (`votes`: how often each player stood at each, clockVotes),
+// each pair (the tanks, the healers, the melee, the ranged) goes the way
+// they stood when the party spread out, where that tells. The player can
+// change any of them.
+export function autoSpots(timeline: PullTimeline, votes?: Map<number, Map<Spot, number>>): Spots {
   const names = new Map(timeline.actions.map((a) => [a.id, a.name.toLowerCase()]));
   const autos = (id: number) =>
     timeline.damage.filter((h) => h.target === id && names.get(h.action) === 'attack').length;
@@ -58,7 +61,30 @@ export function autoSpots(timeline: PullTimeline): Spots {
     timeline.players.filter((p) => spots[p.id] === undefined),
     [...SPOTS],
   );
+  if (votes) byClock(spots, votes);
   return spots;
+}
+
+// Swaps a pair's spots (MT and OT, H1 and H2...) when the clock spots say so:
+// more spreads with each at the other's spot than at their own.
+function byClock(spots: Spots, votes: Map<number, Map<Spot, number>>) {
+  const at = (id: number, spot: Spot) => votes.get(id)?.get(spot) ?? 0;
+  for (const [one, two] of [
+    ['MT', 'OT'],
+    ['H1', 'H2'],
+    ['M1', 'M2'],
+    ['R1', 'R2'],
+  ] as [Spot, Spot][]) {
+    const first = Number(Object.keys(spots).find((id) => spots[Number(id)] === one));
+    const second = Number(Object.keys(spots).find((id) => spots[Number(id)] === two));
+    if (Number.isNaN(first) || Number.isNaN(second)) continue;
+    const kept = at(first, one) + at(second, two);
+    const swapped = at(first, two) + at(second, one);
+    if (swapped > kept) {
+      spots[first] = two;
+      spots[second] = one;
+    }
+  }
 }
 
 // Where the party stood split into groups when an attack hit several at
