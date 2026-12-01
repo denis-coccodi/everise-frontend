@@ -56,10 +56,12 @@ export function autoSpots(timeline: PullTimeline, votes?: Map<number, Map<Spot, 
   place(healers, ['H1', 'H2']);
   place(melee, ['M1', 'M2']);
   place(ranged, ['R1', 'R2']);
-  // A party of more melee or ranged than usual: the rest where there's room.
+  // A party of more melee or ranged than usual: the rest cover the other
+  // DPS pair (a melee as R2, a ranged as M2). MT and OT are always tanks,
+  // H1 and H2 always healers, so a party short of one leaves it empty.
   place(
-    timeline.players.filter((p) => spots[p.id] === undefined),
-    [...SPOTS],
+    [...melee, ...ranged].filter((p) => spots[p.id] === undefined),
+    ['M1', 'M2', 'R1', 'R2'],
   );
   if (votes) byClock(spots, votes);
   return spots;
