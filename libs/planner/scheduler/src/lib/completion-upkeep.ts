@@ -41,7 +41,8 @@ function upkeepOf(timeline: PullTimeline, player: number, from: number, catalog:
   const end = timeline.durationMs;
   const own = timeline.playerCasts.filter((c) => c.source === player && c.at <= from).sort((a, b) => a.at - b.at);
   const casts: TimelineCast[] = [];
-  const cast = (action: number, at: number) => casts.push({ at, source: player, target: null, action, castMs: null });
+  const cast = (action: number, at: number) =>
+    casts.push({ at, source: player, target: null, action, castMs: null, position: null });
   // Again every `every` from `last`, from past the wipe point on.
   const repeat = (action: number, last: number, every: number) => {
     let at = last + every;

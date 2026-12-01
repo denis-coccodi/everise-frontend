@@ -33,6 +33,7 @@ export function mpExtras(
     target: null,
     action,
     castMs: null,
+    position: null,
   });
   const draws = [...opening.draws].flatMap(([p, d]) => [
     ...d.astral.map((at) => cast(p, ASTRAL_DRAW, at)),

@@ -20,6 +20,8 @@ export interface PlayedDeath {
   at: number;
   // What killed them, as the log names it; null when it doesn't say.
   killedBy: string | null;
+  // When the hit that killed them landed (a fall comes seconds later).
+  hitAt?: number;
   // When that was a debuff's damage (Chains of Condemnation): the boss's
   // cast that put the debuff on them, the mechanic it belongs to (Meltdown).
   debuffFrom?: string;
@@ -47,8 +49,17 @@ export type Spots = Record<number, Spot>;
 // within the bounds of everywhere players stood in the pull, in yalms.
 export interface PullSnapshot {
   at: number;
-  bounds: { minX: number; maxX: number; minY: number; maxY: number };
+  // The arena's centre and half the side of the square drawn around it, in
+  // yalms (x east, y south, as the log has them; turned when `north` is set).
+  centre: { x: number; y: number };
+  half: number;
   players: { id: number; x: number; y: number }[];
+  // The enemies that cast around then (orbs as they popped, the boss), named
+  // by what they cast.
+  enemies: { name: string; boss: boolean; x: number; y: number }[];
+  // The attack whose enemy is drawn at the top (the mechanic's new north);
+  // null when it's the arena's north.
+  north: string | null;
 }
 
 // What lowHpDeath needs to say why a player low on HP died.

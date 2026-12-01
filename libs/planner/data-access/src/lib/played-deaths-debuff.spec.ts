@@ -20,6 +20,7 @@ const hit = (action: number): TimelineHit => ({
   statuses: [],
   hp: 100_000,
   position: null,
+  sourcePosition: null,
 });
 
 // Enuo casts Meltdown, which chains everyone (Chains of Condemnation); the

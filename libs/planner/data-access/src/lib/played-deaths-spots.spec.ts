@@ -27,6 +27,7 @@ const hit = (at: number, target: number, action: number, x: number): TimelineHit
   statuses: [],
   hp: 150_000,
   position: { x, y: 100 },
+  sourcePosition: null,
 });
 
 // A party listed in no particular order: the WAR takes the boss's

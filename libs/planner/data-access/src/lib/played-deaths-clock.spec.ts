@@ -68,6 +68,7 @@ const hit = (at: number, target: number, x: number, y: number): TimelineHit => (
   statuses: [],
   hp: 150_000,
   position: { x, y },
+  sourcePosition: null,
 });
 
 // The party spread at its clock spots around (100, 100): the second healer

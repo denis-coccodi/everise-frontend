@@ -147,6 +147,8 @@ export function pull(
       tick: false,
       statuses: [],
       hp: null,
+      position: null,
+      sourcePosition: null,
     })),
     heals: heals.map(([at, source, action, amount]) => ({
       at: at * 1000,
@@ -169,6 +171,7 @@ export function pull(
       target: null,
       action: 166,
       castMs: null,
+      position: null,
     })),
     enemyCasts: [],
     auras: [],

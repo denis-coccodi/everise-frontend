@@ -63,5 +63,5 @@ export function lucidUse(player: number, at: number): PlannedUse {
 // (`MpExtras.fixed`): the MP checks of the passes after see its MP, as
 // they saw the played ones' before.
 export function lucidCast(use: PlannedUse): TimelineCast {
-  return { at: use.at, source: use.player, target: null, action: use.action, castMs: null };
+  return { at: use.at, source: use.player, target: null, action: use.action, castMs: null, position: null };
 }
