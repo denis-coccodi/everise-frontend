@@ -53,6 +53,24 @@ export function deathGuide(
   };
 }
 
+// The spots the strategy has do the same as `spot` in the attack's
+// mechanic (the same instruction: "Pop 3rd CW from Tank orbs" for both R1
+// and R2), so they share it: its partners. Null when the strategy doesn't
+// say (no mechanic found, no instruction, or nobody shares it).
+export function strategyPartners(fight: WtfdigFight, strategyName: string, attack: string, spot: Spot): Spot[] | null {
+  const strategy = fight.strategies.find((s) => s.stratName === strategyName) ?? fight.strategies[0];
+  const guide = deathGuide(fight, strategyName, attack, spot);
+  if (!strategy || !guide?.spot) return null;
+  const mechanic = mechanicsOf(strategy).find((m) => m.mechanic === guide.mechanic);
+  const partners = (Object.keys(ROLE_OF) as Spot[]).filter((other) => {
+    if (other === spot) return false;
+    const [role, party] = ROLE_OF[other];
+    const theirs = mechanic?.strats?.find((s) => s.role === role && s.party === party);
+    return text(theirs?.description, strategy.stratName) === guide.spot;
+  });
+  return partners.length ? partners : null;
+}
+
 // The strategy's mechanics in order: where a phase has several sets (a
 // choice within the strategy), its first, which wtfdig shows by default.
 function mechanicsOf(strategy: FightStrategy): MechanicStrategy[] {

@@ -1,4 +1,4 @@
-import { deathGuide, picturePath } from './fight-strategy';
+import { deathGuide, picturePath, strategyPartners } from './fight-strategy';
 import type { WtfdigFight } from './fight-strategy.model';
 
 const fight: WtfdigFight = {
@@ -71,6 +71,44 @@ describe('deathGuide', () => {
 
   it("gives nothing for an attack the strategy doesn't name: no guess", () => {
     expect(deathGuide(fight, 'hector', 'Big Burst', 'MT')).toBeNull();
+  });
+});
+
+describe('strategyPartners', () => {
+  // Enuo's Orb Pops: each pair of spots pops the same orb.
+  const pops: WtfdigFight = {
+    ...fight,
+    strategies: [
+      {
+        ...fight.strategies[0],
+        strats: [
+          {
+            phaseName: 'Gaze of the Void',
+            mechs: [
+              {
+                mechanic: 'Orb Pops',
+                description: 'Pop the orbs',
+                strats: [
+                  { role: 'Ranged', party: 1, description: 'Pop 3rd CW from Tank orbs' },
+                  { role: 'Ranged', party: 2, description: 'Pop 3rd CW from Tank orbs' },
+                  { role: 'Melee', party: 1, description: 'Pop 2nd CW from Tank orbs' },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  it('gives the spots with the same instruction for the mechanic', () => {
+    expect(strategyPartners(pops, 'hector', 'Burst', 'R1')).toEqual(['R2']);
+  });
+
+  it("gives nothing when nobody shares the spot's instruction, or the strategy has none", () => {
+    expect(strategyPartners(pops, 'hector', 'Burst', 'M1')).toBeNull();
+    expect(strategyPartners(pops, 'hector', 'Burst', 'MT')).toBeNull();
+    expect(strategyPartners(fight, 'hector', 'Return to Nothing', 'MT')).toBeNull();
   });
 });
 
