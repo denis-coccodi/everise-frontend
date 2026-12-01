@@ -419,6 +419,68 @@ describe('playedDeaths', () => {
     expect(death.reason).toContain('is a tank buster. They were at 30% HP when it hit, with no mitigation up');
   });
 
+  describe('a Pyretic-style debuff (hurts only whoever moves while it is on)', () => {
+    // Meltdown chains all eight at 0:40 for 2 s; its damage is logged under
+    // the status's id plus 1,000,000, here on player 5 only, who kept moving.
+    const CHAINS = 4562;
+    const MELTDOWN = 950;
+    const chained = (base: ReturnType<typeof timeline>) => ({
+      ...base,
+      actions: [
+        ...base.actions,
+        { id: MELTDOWN, name: 'Meltdown' },
+        { id: 1_000_000 + CHAINS, name: 'Chains of Condemnation' },
+      ],
+      statuses: [...base.statuses, { id: CHAINS, name: 'Chains of Condemnation' }],
+      enemyCasts: [{ at: 40_000, source: 13, target: -1, action: MELTDOWN, castMs: 0 }],
+      auras: [
+        ...base.auras,
+        ...[1, 2, 3, 4, 5, 6, 7, 8].map((target) => ({
+          status: CHAINS,
+          source: 13,
+          target,
+          from: 40_000,
+          to: 42_000,
+          stacks: null,
+          shield: null,
+        })),
+        { status: REPRISAL, source: 1, target: 13, from: 44_000, to: 46_000, stacks: null, shield: null },
+      ],
+    });
+    const chains = (at: number, target: number, extra: Partial<TimelineHit> = {}) =>
+      hit(at, target, 1_000_000 + CHAINS, { tick: true, unmitigated: 50_000, amount: 50_000, ...extra });
+
+    it('blames a player it killed: they kept moving', () => {
+      const base = chained(timeline());
+      const [death] = deathsOf({
+        ...base,
+        damage: [...base.damage, chains(40_500, 5), chains(41_000, 5), chains(41_500, 5, { hp: 0, overkill: 5_000 })],
+        deaths: [{ at: 41_600, player: 5, action: 1_000_000 + CHAINS, source: 13 }],
+      });
+      expect([death.cause, death.blame, death.debuffFrom]).toEqual(['failed', [5], 'Meltdown']);
+      expect(death.reason).toContain("Chains of Condemnation (at 0:41), Meltdown's debuff, is Pyretic-style");
+      expect(death.reason).toContain('It hurt them 3 times, so they kept moving.');
+    });
+
+    it('blames a player it left too low for the next hit, not the healers', () => {
+      const base = chained(timeline());
+      const raidwide = [1, 2, 3, 4, 5, 7, 8].map((p) => hit(45_000, p, RAIDWIDE));
+      const [death] = deathsOf({
+        ...base,
+        damage: [
+          ...base.damage,
+          chains(40_500, 6),
+          chains(41_000, 6),
+          ...raidwide,
+          hit(45_000, 6, RAIDWIDE, { amount: 60_000, hp: 0 }),
+        ],
+        deaths: [{ at: 45_200, player: 6, action: RAIDWIDE, source: 13 }],
+      });
+      expect([death.cause, death.blame]).toEqual(['failed', [6]]);
+      expect(death.reason).toContain('after Chains of Condemnation hurt them 2 times (50% of their max HP)');
+    });
+  });
+
   it("says when the log doesn't tell what killed them", () => {
     const [fall, unknown] = deathsOf(
       timeline({

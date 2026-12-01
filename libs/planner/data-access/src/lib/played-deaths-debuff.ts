@@ -29,3 +29,60 @@ export function debuffFrom(timeline: ReferencedTimeline, hit: TimelineHit): stri
   const cast = casts.find((c) => Math.abs(c.at - aura.from) <= AT_ONCE_MS) ?? casts.at(-1);
   return cast ? (timeline.actions.find((a) => a.id === cast.action)?.name ?? null) : null;
 }
+
+// A debuff put on at least this many players at once is the party's.
+const ON_PARTY = 4;
+// Put on within this long of each other: one application.
+const APPLIED_TOGETHER_MS = 1_000;
+
+// Whether a debuff hurts by what players do while it's on (Pyretic-style:
+// Chains of Condemnation hurts only whoever moves): put on the party at
+// once, its damage reached fewer than half of them, most times. Read from
+// the kills loaded to complete the pull, else the pull.
+export function hurtsByActing(timeline: ReferencedTimeline, status: number): boolean {
+  let times = 0;
+  let few = 0;
+  for (const t of timeline.clears?.length ? timeline.clears : [timeline]) {
+    const auras = t.auras.filter((a) => a.status === status).sort((a, b) => a.from - b.from);
+    const sets: (typeof auras)[] = [];
+    for (const a of auras) {
+      const last = sets.at(-1);
+      if (last && a.from - last[0].from <= APPLIED_TOGETHER_MS) last.push(a);
+      else sets.push([a]);
+    }
+    for (const set of sets.filter((s) => new Set(s.map((a) => a.target)).size >= ON_PARTY)) {
+      const on = new Set(set.map((a) => a.target));
+      const hurt = new Set(
+        t.damage
+          .filter(
+            (h) =>
+              h.action === DEBUFF_DAMAGE + status &&
+              set.some((a) => a.target === h.target && h.at >= a.from && h.at <= a.to + APPLIED_TOGETHER_MS),
+          )
+          .map((h) => h.target),
+      );
+      times++;
+      if (hurt.size * 2 < on.size) few++;
+    }
+  }
+  return times > 0 && few * 2 > times;
+}
+
+// The damage a player took in the `withinMs` up to `at` from a
+// Pyretic-style debuff (hurtsByActing): its name, how many hits and how
+// much. Null when none.
+export function actingDamage(
+  timeline: ReferencedTimeline,
+  player: number,
+  at: number,
+  withinMs: number,
+): { name: string; times: number; amount: number } | null {
+  const hits = timeline.damage.filter(
+    (h) => h.target === player && h.action >= DEBUFF_DAMAGE && h.at <= at && at - h.at <= withinMs,
+  );
+  const status = hits.find((h) => hurtsByActing(timeline, h.action - DEBUFF_DAMAGE))?.action;
+  if (status === undefined) return null;
+  const theirs = hits.filter((h) => h.action === status);
+  const name = timeline.actions.find((a) => a.id === status)?.name ?? 'a debuff';
+  return { name, times: theirs.length, amount: theirs.reduce((sum, h) => sum + h.amount, 0) };
+}
