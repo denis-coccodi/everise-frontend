@@ -1,6 +1,6 @@
 import type { ActionCatalog, TimelineDeath } from '@everise/core/api-types';
 import { mechanicsOf, type ReferencedTimeline } from '@everise/planner/scheduler';
-import { debuffFrom } from './played-deaths-debuff';
+import { actingDamage, debuffFrom } from './played-deaths-debuff';
 import {
   aliveAt,
   killingHit,
@@ -15,7 +15,8 @@ import {
 import { mechanicLabel } from './played-deaths-label';
 import { partnersAway, shortStack } from './played-deaths-shares';
 import { autoSpots } from './played-deaths-spots';
-import { strayBefore, strayHit } from './played-deaths-stray';
+import { lowHpDeath } from './played-deaths-low';
+import { strayHit } from './played-deaths-stray';
 import type { PlayedDeath, Spot, Spots } from './played-deaths.model';
 import { pullClock } from './pull-time';
 
@@ -33,8 +34,8 @@ const SHARED_GROWTH = 1.4;
 const UNSURVIVABLE = 3;
 // Below this share of their max HP before a normal hit: not healed up.
 const LOW_HP = 0.6;
-// A stray hit (an AoE others avoided) this soon before a lethal one left them low.
-const LOW_FROM_MS = 5_000;
+// Damage from a Pyretic-style debuff this soon before a lethal hit of it counts.
+const ACTING_MS = 8_000;
 
 // Every death of the pull as it was played, before any replanning, with why
 // it happened and who is to blame, in order. Read from the pull's own log
@@ -248,6 +249,17 @@ export function playedDeaths(
       };
     }
 
+    // Killed by a Pyretic-style debuff (it hurts whoever moves while it's on).
+    const moved = from ? actingDamage(played, player, hit.at, ACTING_MS) : null;
+    if (moved) {
+      return {
+        ...base,
+        cause: 'failed',
+        blame: [player],
+        reason: `${attack} is Pyretic-style: it only hurts whoever moves while it's on, and most of the party took none. It hurt them ${moved.times === 1 ? 'once' : `${moved.times} times`}, so they kept moving.`,
+      };
+    }
+
     // A normal hit: too little mitigation, HP or a missed tank swap.
     const missing = missingMitigations(played, catalog, hit);
     if (missing.length) {
@@ -264,34 +276,21 @@ export function playedDeaths(
     const hpBefore = hit.overkill > 0 ? hit.amount : hit.amount + (hit.hp ?? 0);
     const survivable = !!maxHp && unmitigated(hit) * (hit.multiplier ?? 1) < maxHp;
     if (maxHp && survivable && hpBefore < LOW_HP * maxHp) {
-      // Left low by an AoE they stood in just before: no healer undoes that in time.
-      const lowFrom = strayBefore(played, player, hit.at - 1, LOW_FROM_MS);
-      if (lowFrom) {
-        return {
-          ...base,
-          cause: 'failed',
-          blame: [player],
-          reason: `They were at ${Math.round((hpBefore / maxHp) * 100)}% HP when ${attack} hit, from ${lowFrom.name === name ? `another hit of it at ${pullClock(lowFrom.hit.at)}` : mechanicLabel(played, lowFrom.name, lowFrom.hit.at)} that landed on them apart from the rest of the party: an AoE they stood in, too soon for healers to make up.`,
-        };
-      }
-      const healers = alive.filter((p) => players.get(p)?.role === 'healer');
-      const low = `${Math.round((hpBefore / maxHp) * 100)}% HP`;
-      // A tank buster on a tank low on HP: a full bar or more of their own
-      // mitigation would have held, so it's the healers' and theirs.
-      if (mechanic?.kind === 'tankbuster' && players.get(player)?.role === 'tank') {
-        const up = [...new Set(hit.statuses.filter((s) => catalogMitigations.has(s)).map((s) => statusName.get(s)))];
-        return {
-          ...base,
-          cause: 'shortfall',
-          blame: [...healers, player],
-          reason: `${attack} is a tank buster. They were at ${low} when it hit, with ${up.length ? `only ${up.join(' and ')}` : 'no mitigation'} up: a full HP bar or more of their own mitigation would have held, so it's on ${healers.length ? 'the healers and them' : 'them (no healer was alive)'}.`,
-        };
-      }
+      const buster = mechanic?.kind === 'tankbuster' && players.get(player)?.role === 'tank';
+      const up = hit.statuses.filter((s) => catalogMitigations.has(s)).map((s) => statusName.get(s) ?? '');
       return {
         ...base,
-        cause: 'shortfall',
-        blame: healers,
-        reason: `They were at ${low} when ${attack} hit: not healed up in time.`,
+        ...lowHpDeath({
+          timeline: played,
+          hit,
+          player,
+          name,
+          attack,
+          low: `${Math.round((hpBefore / maxHp) * 100)}% HP`,
+          maxHp,
+          healers: alive.filter((p) => players.get(p)?.role === 'healer'),
+          tankBuster: buster ? { up: [...new Set(up)] } : null,
+        }),
       };
     }
     if (vulnerability?.designed && players.get(player)?.role === 'tank') {

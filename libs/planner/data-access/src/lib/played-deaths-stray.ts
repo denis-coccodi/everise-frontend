@@ -5,9 +5,7 @@ import type { ReferencedTimeline } from '@everise/planner/scheduler';
 const AT_ONCE_MS = 300;
 // The party's own hit of the attack is this close to a stray one.
 const NEAR_PARTY_MS = 3_000;
-// A stray hit lands on at most this many players; the party's on at least
-// this many.
-const STRAY_MAX = 2;
+// The party's hit lands on at least this many players; a stray one on fewer.
 const PARTY_MIN = 4;
 // Stray hits near this share of the party's hits are the attack's design.
 const DESIGNED = 0.75;
@@ -28,14 +26,14 @@ function burstsOf(t: ReferencedTimeline, name: string): Burst[] {
   return bursts;
 }
 
-const small = (b: Burst) => b.targets.size <= STRAY_MAX;
+const small = (b: Burst) => b.targets.size < PARTY_MIN;
 const partyWide = (b: Burst) => b.targets.size >= PARTY_MIN;
 const nearParty = (b: Burst, bursts: Burst[]) =>
   bursts.find((o) => o !== b && partyWide(o) && Math.abs(o.at - b.at) <= NEAR_PARTY_MS);
 
 // Whether `hit` landed apart from the hit of the same attack the whole party
-// takes (a baited puddle, an AoE the others got out of), on one or two
-// players only, and the attack isn't made that way: over its party-wide
+// takes (a baited puddle, an AoE the others got out of), on up
+// to three players, and the attack isn't made that way: over its party-wide
 // hits in the kills loaded to complete the pull (else this pull), fewer
 // than three in four had such a stray hit near them. Gives the party's hit
 // then, or null.

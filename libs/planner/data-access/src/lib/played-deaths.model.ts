@@ -1,3 +1,6 @@
+import type { TimelineHit } from '@everise/core/api-types';
+import type { ReferencedTimeline } from '@everise/planner/scheduler';
+
 // Why a player died in a pull as it was played (before any replanning).
 // - failed: they failed the mechanic themselves (a hit far bigger than usual).
 // - missedShare: a hit the party shares (a stack) had players missing, so
@@ -46,4 +49,20 @@ export interface PullSnapshot {
   at: number;
   bounds: { minX: number; maxX: number; minY: number; maxY: number };
   players: { id: number; x: number; y: number }[];
+}
+
+// What lowHpDeath needs to say why a player low on HP died.
+export interface LowHpDeath {
+  timeline: ReferencedTimeline;
+  hit: TimelineHit;
+  player: number;
+  // The attack's name, and as reasons put it (which time, when).
+  name: string;
+  attack: string;
+  // Their HP before it, as a share of their max ("43% HP").
+  low: string;
+  maxHp: number;
+  healers: number[];
+  // A tank buster on a tank, with the mitigations up on it.
+  tankBuster: { up: string[] } | null;
 }
