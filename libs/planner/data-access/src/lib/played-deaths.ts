@@ -46,9 +46,10 @@ export function playedDeaths(
   timeline: ReferencedTimeline,
   catalog: ActionCatalog,
   spots: Spots = autoSpots(timeline),
-  // The spots the static's strategy has share an attack with `spot`
-  // (strategyPartners), when it says.
+  // Who shares an attack with `spot` by the strategy (strategyPartners).
   partnersOf?: (attack: string, spot: Spot) => Spot[] | null,
+  // The fight's attacks known to push players out (KNOCKBACKS).
+  knockbacks: readonly string[] = [],
 ): PlayedDeath[] {
   const played: ReferencedTimeline = { ...timeline, completion: undefined };
   const mechanics = mechanicsOf(played);
@@ -71,7 +72,7 @@ export function playedDeaths(
     const at = death.at;
     const player = death.player;
     // Knocked out of the arena: judged by the hit that did it.
-    const hit = fallAfter(played, death)?.hit ?? killingHit(played, death, DEATH_MS);
+    const hit = fallAfter(played, death, knockbacks)?.hit ?? killingHit(played, death, DEATH_MS);
     if (!hit) return noHitDeath(played, death);
     const name = actionName.get(hit.action) ?? 'an unknown attack';
     // Damage from a debuff: the mechanic that put it on them, too.
@@ -318,7 +319,7 @@ export function playedDeaths(
   const results: PlayedDeath[] = [];
   for (const death of [...played.deaths].sort((a, b) => a.at - b.at)) {
     const own = explain(death);
-    const fall = own.cause !== 'unknown' && fallAfter(played, death);
+    const fall = own.cause !== 'unknown' && fallAfter(played, death, knockbacks);
     if (fall) {
       own.reason += ` They survived the hit itself (${Math.round(fall.left * 100)}% HP left) and died ${(fall.afterMs / 1000).toFixed(1)} s later with no attacker in the log: knocked or fallen out of the arena.`;
     }

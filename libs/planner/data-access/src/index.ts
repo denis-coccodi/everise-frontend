@@ -14,6 +14,7 @@ export { playedDeaths } from './lib/played-deaths';
 export { deadAt } from './lib/played-deaths-evidence';
 export { snapshotAt } from './lib/played-deaths-snapshot';
 export { deathGuide, strategyPartners } from './lib/fight-strategy';
+export { KNOCKBACKS } from './lib/fight-knockbacks';
 export { StrategiesStore } from './lib/strategies.store';
 export type { DeathGuide, WtfdigFight, WtfdigIndex } from './lib/fight-strategy.model';
 export { SPOTS, autoSpots, lightParty } from './lib/played-deaths-spots';

@@ -4,6 +4,7 @@ import type { PlayedDeath } from './played-deaths.model';
 
 // Deaths the log names no attacker for: a player knocked out of the arena
 // (Enuo's orb taken alone) dies a few seconds after the hit, to the fall.
+// Only after an attack known to push (KNOCKBACKS).
 
 // A fall comes this soon after the hit that knocked them out.
 const FALL_MS = 5_000;
@@ -24,20 +25,24 @@ const mechanicHits = (timeline: ReferencedTimeline, death: TimelineDeath, within
   );
 };
 
-// A death with no attacker in the log after a mechanic's hit they survived
-// (HP left, nothing after it that killed them): the hit that knocked them
-// out, how long before the death, and the share of their max HP it left.
+// A death with no attacker in the log after a hit they survived (HP left,
+// nothing after it that killed them) of an attack known to push them out
+// (`knockbacks`, the fight's KNOCKBACKS): that hit, how long before the
+// death, and the share of their max HP it left.
 export function fallAfter(
   timeline: ReferencedTimeline,
   death: TimelineDeath,
+  knockbacks: readonly string[],
 ): { hit: TimelineHit; afterMs: number; left: number } | null {
-  if (!noAttacker(death)) return null;
+  if (!noAttacker(death) || !knockbacks.length) return null;
+  const names = new Map(timeline.actions.map((a) => [a.id, a.name]));
   const hit = mechanicHits(timeline, death, FALL_MS).at(-1);
+  if (!hit || !knockbacks.includes(names.get(hit.action) ?? '')) return null;
   const maxHp = timeline.players.find((p) => p.id === death.player)?.maxHp;
   const lethalAfter = timeline.damage.some(
-    (h) => h.target === death.player && hit && h.at >= hit.at && h.at <= death.at && (h.overkill > 0 || h.hp === 0),
+    (h) => h.target === death.player && h.at >= hit.at && h.at <= death.at && (h.overkill > 0 || h.hp === 0),
   );
-  if (!hit || !maxHp || !hit.hp || lethalAfter) return null;
+  if (!maxHp || !hit.hp || lethalAfter) return null;
   return { hit, afterMs: death.at - hit.at, left: hit.hp / maxHp };
 }
 
