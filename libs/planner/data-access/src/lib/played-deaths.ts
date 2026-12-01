@@ -1,6 +1,7 @@
 import type { ActionCatalog, TimelineDeath } from '@everise/core/api-types';
 import { mechanicsOf, type ReferencedTimeline } from '@everise/planner/scheduler';
 import { actingDamage, debuffFrom } from './played-deaths-debuff';
+import { fallAfter, noHitDeath } from './played-deaths-fall';
 import {
   aliveAt,
   killingHit,
@@ -69,15 +70,9 @@ export function playedDeaths(
   const explain = (death: TimelineDeath): PlayedDeath => {
     const at = death.at;
     const player = death.player;
-    const hit = killingHit(played, death, DEATH_MS);
-    if (!hit) {
-      const killedBy = death.action === null ? null : (actionName.get(death.action) ?? null);
-      const reason =
-        death.source === -1
-          ? 'Killed by the environment (a fall, or the floor): the log says no more.'
-          : "The log doesn't say what killed them.";
-      return { player, at, killedBy, cause: 'unknown', blame: [], reason };
-    }
+    // Knocked out of the arena: judged by the hit that did it.
+    const hit = fallAfter(played, death)?.hit ?? killingHit(played, death, DEATH_MS);
+    if (!hit) return noHitDeath(played, death);
     const name = actionName.get(hit.action) ?? 'an unknown attack';
     // Damage from a debuff: the mechanic that put it on them, too.
     const from = debuffFrom(played, hit);
@@ -323,6 +318,10 @@ export function playedDeaths(
   const results: PlayedDeath[] = [];
   for (const death of [...played.deaths].sort((a, b) => a.at - b.at)) {
     const own = explain(death);
+    const fall = own.cause !== 'unknown' && fallAfter(played, death);
+    if (fall) {
+      own.reason += ` They survived the hit itself (${Math.round(fall.left * 100)}% HP left) and died ${(fall.afterMs / 1000).toFixed(1)} s later with no attacker in the log: knocked or fallen out of the arena.`;
+    }
     // Alone because the partner died before: blamed as the partner's death.
     if (own.inheritsFrom !== undefined) {
       const earlier = results.filter((r) => r.player === own.inheritsFrom).at(-1);

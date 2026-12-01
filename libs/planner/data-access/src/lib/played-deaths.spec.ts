@@ -481,6 +481,34 @@ describe('playedDeaths', () => {
     });
   });
 
+  it('judges a fall out of the arena by the hit that knocked them out, seconds later', () => {
+    const base = timeline();
+    // Towers for two (5 with 6), until 6 skips one: 5 takes it alone, lives,
+    // and dies 4 s later with no attacker in the log (knocked off).
+    const towers = [40_000, 50_000, 60_000].flatMap((at) => [
+      hit(at, 5, PUDDLE, { unmitigated: 50_000 }),
+      hit(at, 6, PUDDLE, { unmitigated: 50_000 }),
+    ]);
+    const alone = hit(70_000, 5, PUDDLE, { unmitigated: 100_000, amount: 100_000, hp: 50_000 });
+    const [death] = deathsOf({
+      ...base,
+      damage: [...base.damage, ...towers, alone],
+      deaths: [{ at: 74_000, player: 5, action: null, source: null }],
+    });
+    expect([death.cause, death.blame]).toEqual(['missedShare', [6]]);
+    expect(death.reason).toContain(
+      'They survived the hit itself (25% HP left) and died 4.0 s later with no attacker in the log: knocked or fallen out of the arena.',
+    );
+  });
+
+  it('names the last mechanic to hit a player whose death the log explains nothing of', () => {
+    const [death] = deathsOf(timeline({ deaths: [{ at: 38_000, player: 5, action: null, source: null }] }));
+    expect(death).toMatchObject({ cause: 'unknown', blame: [] });
+    expect(death.reason).toBe(
+      "The log doesn't say what killed them. The last mechanic to hit them was Big Raidwide, 8 s before.",
+    );
+  });
+
   it("says when the log doesn't tell what killed them", () => {
     const [fall, unknown] = deathsOf(
       timeline({

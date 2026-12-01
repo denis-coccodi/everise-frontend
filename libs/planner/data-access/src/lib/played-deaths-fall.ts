@@ -1,0 +1,56 @@
+import type { TimelineDeath, TimelineHit } from '@everise/core/api-types';
+import type { ReferencedTimeline } from '@everise/planner/scheduler';
+import type { PlayedDeath } from './played-deaths.model';
+
+// Deaths the log names no attacker for: a player knocked out of the arena
+// (Enuo's orb taken alone) dies a few seconds after the hit, to the fall.
+
+// A fall comes this soon after the hit that knocked them out.
+const FALL_MS = 5_000;
+// The last mechanic to hit a player is named this far back.
+const LAST_MS = 12_000;
+
+const noAttacker = (death: TimelineDeath) => death.action === null && death.source === null;
+// A hit of a mechanic: not a tick, not a plain auto-attack.
+const mechanicHits = (timeline: ReferencedTimeline, death: TimelineDeath, withinMs: number) => {
+  const names = new Map(timeline.actions.map((a) => [a.id, a.name.toLowerCase()]));
+  return timeline.damage.filter(
+    (h) =>
+      h.target === death.player &&
+      !h.tick &&
+      names.get(h.action) !== 'attack' &&
+      h.at <= death.at &&
+      death.at - h.at <= withinMs,
+  );
+};
+
+// A death with no attacker in the log after a mechanic's hit they survived
+// (HP left, nothing after it that killed them): the hit that knocked them
+// out, how long before the death, and the share of their max HP it left.
+export function fallAfter(
+  timeline: ReferencedTimeline,
+  death: TimelineDeath,
+): { hit: TimelineHit; afterMs: number; left: number } | null {
+  if (!noAttacker(death)) return null;
+  const hit = mechanicHits(timeline, death, FALL_MS).at(-1);
+  const maxHp = timeline.players.find((p) => p.id === death.player)?.maxHp;
+  const lethalAfter = timeline.damage.some(
+    (h) => h.target === death.player && hit && h.at >= hit.at && h.at <= death.at && (h.overkill > 0 || h.hp === 0),
+  );
+  if (!hit || !maxHp || !hit.hp || lethalAfter) return null;
+  return { hit, afterMs: death.at - hit.at, left: hit.hp / maxHp };
+}
+
+// A death with no hit to explain it: the environment's, or unknown, naming
+// the last mechanic that hit them if there was one shortly before.
+export function noHitDeath(timeline: ReferencedTimeline, death: TimelineDeath): PlayedDeath {
+  const names = new Map(timeline.actions.map((a) => [a.id, a.name]));
+  const killedBy = death.action === null ? null : (names.get(death.action) ?? null);
+  const last = mechanicHits(timeline, death, LAST_MS).at(-1);
+  const lastName = last && names.get(last.action);
+  const reason =
+    death.source === -1
+      ? 'Killed by the environment (a fall, or the floor): the log says no more.'
+      : `The log doesn't say what killed them.${lastName && last ? ` The last mechanic to hit them was ${lastName}, ${Math.round((death.at - last.at) / 1000)} s before.` : ''}`;
+  return { player: death.player, at: death.at, killedBy, cause: 'unknown', blame: [], reason };
+}
