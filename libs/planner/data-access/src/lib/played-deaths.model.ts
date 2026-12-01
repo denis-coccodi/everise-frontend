@@ -17,6 +17,9 @@ export interface PlayedDeath {
   at: number;
   // What killed them, as the log names it; null when it doesn't say.
   killedBy: string | null;
+  // When that was a debuff's damage (Chains of Condemnation): the boss's
+  // cast that put the debuff on them, the mechanic it belongs to (Meltdown).
+  debuffFrom?: string;
   cause: DeathCause;
   // Who is to blame (players' ids): empty when it's nobody's in particular,
   // or the log can't tell who.

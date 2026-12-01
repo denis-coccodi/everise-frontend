@@ -114,7 +114,11 @@ export class DeathsComponent {
     const guides = new Map<PlayedDeath, DeathGuide>();
     if (!fight || !strategy) return guides;
     for (const d of this.deaths()) {
-      const guide = d.killedBy && deathGuide(fight, strategy, d.killedBy, this.spots()[d.player]);
+      // A debuff's mechanic when the strategy doesn't name the debuff itself.
+      const spot = this.spots()[d.player];
+      const guide =
+        (d.killedBy && deathGuide(fight, strategy, d.killedBy, spot)) ||
+        (d.debuffFrom && deathGuide(fight, strategy, d.debuffFrom, spot));
       if (guide) guides.set(d, guide);
     }
     return guides;

@@ -1,16 +1,21 @@
-import type { ActionCatalog, TimelineDeath, TimelineHit } from '@everise/core/api-types';
+import type { ActionCatalog, TimelineDeath } from '@everise/core/api-types';
 import { mechanicsOf, type ReferencedTimeline } from '@everise/planner/scheduler';
+import { debuffFrom } from './played-deaths-debuff';
 import {
   aliveAt,
+  killingHit,
   missedBefore,
   missingMitigations,
+  mitigationStatuses,
   unmitigated,
   usualPartners,
   usualTargets,
   vulnerabilityBefore,
 } from './played-deaths-evidence';
 import { mechanicLabel } from './played-deaths-label';
-import { autoSpots, groupsByPosition, lightParty } from './played-deaths-spots';
+import { partnersAway, shortStack } from './played-deaths-shares';
+import { autoSpots } from './played-deaths-spots';
+import { strayBefore, strayHit } from './played-deaths-stray';
 import type { PlayedDeath, Spot, Spots } from './played-deaths.model';
 import { pullClock } from './pull-time';
 
@@ -18,8 +23,6 @@ import { pullClock } from './pull-time';
 const DEATH_MS = 3_000;
 // Hits of one attack this close together are one use of it.
 const SAME_USE_MS = 1_000;
-// A partner's hit this close to the player's own: they took it together.
-const WITH_PARTNER_MS = 500;
 // A share taken short of partners grows by up to this much more than their number.
 const PARTNER_SLACK = 1.5;
 // Deaths this close one after the other are one string of deaths.
@@ -30,6 +33,8 @@ const SHARED_GROWTH = 1.4;
 const UNSURVIVABLE = 3;
 // Below this share of their max HP before a normal hit: not healed up.
 const LOW_HP = 0.6;
+// A stray hit (an AoE others avoided) this soon before a lethal one left them low.
+const LOW_FROM_MS = 5_000;
 
 // Every death of the pull as it was played, before any replanning, with why
 // it happened and who is to blame, in order. Read from the pull's own log
@@ -47,6 +52,7 @@ export function playedDeaths(
   const mechanics = mechanicsOf(played);
   const actionName = new Map(played.actions.map((a) => [a.id, a.name]));
   const statusName = new Map(played.statuses.map((s) => [s.id, s.name]));
+  const catalogMitigations = mitigationStatuses(catalog);
   const players = new Map(played.players.map((p) => [p.id, p]));
   const who = (id: number | null) => {
     const p = id === null ? undefined : players.get(id);
@@ -59,19 +65,10 @@ export function playedDeaths(
       .replace(/, ([^,]*)$/, ' and $1');
   const aliveIds = (at: number) => played.players.filter((p) => aliveAt(played, p.id, at)).map((p) => p.id);
 
-  const killingHit = (death: TimelineDeath): TimelineHit | undefined => {
-    const before = played.damage.filter(
-      (h) => h.target === death.player && h.at <= death.at && death.at - h.at <= DEATH_MS,
-    );
-    return (
-      before.filter((h) => h.action === death.action).at(-1) ?? before.filter((h) => !h.tick).at(-1) ?? before.at(-1)
-    );
-  };
-
   const explain = (death: TimelineDeath): PlayedDeath => {
     const at = death.at;
     const player = death.player;
-    const hit = killingHit(death);
+    const hit = killingHit(played, death, DEATH_MS);
     if (!hit) {
       const killedBy = death.action === null ? null : (actionName.get(death.action) ?? null);
       const reason =
@@ -81,9 +78,11 @@ export function playedDeaths(
       return { player, at, killedBy, cause: 'unknown', blame: [], reason };
     }
     const name = actionName.get(hit.action) ?? 'an unknown attack';
-    const base = { player, at, killedBy: name };
+    // Damage from a debuff: the mechanic that put it on them, too.
+    const from = debuffFrom(played, hit);
+    const base = { player, at, killedBy: name, ...(from && { debuffFrom: from }) };
     // In every reason: which time in the pull, and when.
-    const attack = mechanicLabel(played, name, hit.at);
+    const attack = `${mechanicLabel(played, name, hit.at)}${from ? `, ${from}'s debuff,` : ''}`;
     const mechanic = mechanics.find(
       (m) =>
         m.action === hit.action &&
@@ -127,6 +126,18 @@ export function playedDeaths(
       };
     }
 
+    // A hit of the attack apart from the one the whole party takes, on them
+    // (a baited puddle they didn't get out of): theirs.
+    const stray = strayHit(played, name, hit);
+    if (stray) {
+      return {
+        ...base,
+        cause: 'failed',
+        blame: [player],
+        reason: `Hit by ${attack} apart from the hit the whole party takes at ${pullClock(stray.partyAt)}, where the others weren't: they stood in an AoE the rest avoided (a baited puddle) and didn't get out of it.`,
+      };
+    }
+
     // A hit the party shares, with players missing: the ones in it took more.
     const useHits = played.damage.filter(
       (h) => !h.tick && actionName.get(h.action) === name && Math.abs(h.at - hit.at) <= SAME_USE_MS,
@@ -137,28 +148,15 @@ export function playedDeaths(
     const usual = usualUse?.count ?? 0;
     const grew = !!usualUse && unmitigated(hit) >= SHARED_GROWTH * usualUse.damage;
 
-    // The strategy's partners for it (the same instruction as theirs), each
-    // checked for a hit of it with the player's own (orbs popped one pair
-    // after the other land a second apart): one alive and not in it is to
-    // blame; one already dead left them alone, blamed as that death. Taken
-    // without them, a share grows by about their number: far more is a
-    // failed mechanic (a second orb popped), not a missing partner.
+    // The strategy's partners for it (partnersAway): one alive and not in it
+    // is to blame; one already dead, blamed as that death. Far more than a
+    // share for them all is a failed mechanic (a second orb popped).
     const mySpot = spots[player];
     const mates = grew && mySpot ? partnersOf?.(name, mySpot) : null;
     const shortOnly = !!mates && !!usualUse && unmitigated(hit) <= PARTNER_SLACK * (mates.length + 1) * usualUse.damage;
     if (mates?.length && shortOnly) {
       const theirs = played.players.filter((p) => spots[p.id] && mates.includes(spots[p.id])).map((p) => p.id);
-      const withThem = (id: number) =>
-        played.damage.some(
-          (h) =>
-            !h.tick &&
-            h.target === id &&
-            actionName.get(h.action) === name &&
-            Math.abs(h.at - hit.at) <= WITH_PARTNER_MS,
-        );
-      const away = theirs.filter((p) => !withThem(p));
-      const absent = away.filter((p) => alive.includes(p));
-      const gone = away.filter((p) => !alive.includes(p));
+      const { absent, gone } = partnersAway(played, hit, name, theirs, alive);
       if (absent.length) {
         return {
           ...base,
@@ -185,29 +183,19 @@ export function playedDeaths(
         // Each light party in its own stack (where they stood tells them
         // apart): the members of the light party of the stack that was
         // short, who weren't in it, are to blame.
-        const stacks = groupsByPosition(useHits).filter((g) => g.some((p) => alive.includes(p)));
-        const mine = stacks.length >= 2 ? stacks.find((g) => g.includes(player)) : undefined;
-        if (mine) {
-          const partyOf = (id: number) => (spots[id] ? lightParty(spots[id]) : null);
-          const ones = mine.filter((id) => partyOf(id) === 1).length;
-          const twos = mine.filter((id) => partyOf(id) === 2).length;
-          const party = ones === twos ? (partyOf(player) ?? 1) : ones > twos ? 1 : 2;
-          const away = alive.filter((id) => partyOf(id) === party && !mine.includes(id));
-          if (away.length) {
-            const inOther = away.filter((id) => stacks.some((g) => g !== mine && g.includes(id)));
-            const inNone = away.filter((id) => !inOther.includes(id));
-            const intruders = mine.filter((id) => partyOf(id) !== null && partyOf(id) !== party);
-            const where = [
-              inOther.length ? `${list(inOther)} stood in the other stack` : '',
-              inNone.length ? `${list(inNone)} ${inNone.length === 1 ? 'was' : 'were'} in neither` : '',
-            ].filter(Boolean);
-            return {
-              ...base,
-              cause: 'missedShare',
-              blame: away,
-              reason: `${attack} is taken by each light party in its own stack. ${who(player)}'s stack (light party ${party}) was missing ${list(away)} (${where.join('; ')}), so the ${mine.length} in it took more.${intruders.length ? ` ${list(intruders)} stood in it from the other light party.` : ''}`,
-            };
-          }
+        const short = shortStack(useHits, alive, spots, player);
+        if (short) {
+          const { party, away, inOther, inNone, intruders } = short;
+          const where = [
+            inOther.length ? `${list(inOther)} stood in the other stack` : '',
+            inNone.length ? `${list(inNone)} ${inNone.length === 1 ? 'was' : 'were'} in neither` : '',
+          ].filter(Boolean);
+          return {
+            ...base,
+            cause: 'missedShare',
+            blame: away,
+            reason: `${attack} is taken by each light party in its own stack. ${who(player)}'s stack (light party ${party}) was missing ${list(away)} (${where.join('; ')}), so the ${short.size} in it took more.${intruders.length ? ` ${list(intruders)} stood in it from the other light party.` : ''}`,
+          };
         }
         const missing = alive.filter((p) => !targets.has(p));
         return {
@@ -276,12 +264,34 @@ export function playedDeaths(
     const hpBefore = hit.overkill > 0 ? hit.amount : hit.amount + (hit.hp ?? 0);
     const survivable = !!maxHp && unmitigated(hit) * (hit.multiplier ?? 1) < maxHp;
     if (maxHp && survivable && hpBefore < LOW_HP * maxHp) {
+      // Left low by an AoE they stood in just before: no healer undoes that in time.
+      const lowFrom = strayBefore(played, player, hit.at - 1, LOW_FROM_MS);
+      if (lowFrom) {
+        return {
+          ...base,
+          cause: 'failed',
+          blame: [player],
+          reason: `They were at ${Math.round((hpBefore / maxHp) * 100)}% HP when ${attack} hit, from ${lowFrom.name === name ? `another hit of it at ${pullClock(lowFrom.hit.at)}` : mechanicLabel(played, lowFrom.name, lowFrom.hit.at)} that landed on them apart from the rest of the party: an AoE they stood in, too soon for healers to make up.`,
+        };
+      }
       const healers = alive.filter((p) => players.get(p)?.role === 'healer');
+      const low = `${Math.round((hpBefore / maxHp) * 100)}% HP`;
+      // A tank buster on a tank low on HP: a full bar or more of their own
+      // mitigation would have held, so it's the healers' and theirs.
+      if (mechanic?.kind === 'tankbuster' && players.get(player)?.role === 'tank') {
+        const up = [...new Set(hit.statuses.filter((s) => catalogMitigations.has(s)).map((s) => statusName.get(s)))];
+        return {
+          ...base,
+          cause: 'shortfall',
+          blame: [...healers, player],
+          reason: `${attack} is a tank buster. They were at ${low} when it hit, with ${up.length ? `only ${up.join(' and ')}` : 'no mitigation'} up: a full HP bar or more of their own mitigation would have held, so it's on ${healers.length ? 'the healers and them' : 'them (no healer was alive)'}.`,
+        };
+      }
       return {
         ...base,
         cause: 'shortfall',
         blame: healers,
-        reason: `They were at ${Math.round((hpBefore / maxHp) * 100)}% HP when ${attack} hit: not healed up in time.`,
+        reason: `They were at ${low} when ${attack} hit: not healed up in time.`,
       };
     }
     if (vulnerability?.designed && players.get(player)?.role === 'tank') {
