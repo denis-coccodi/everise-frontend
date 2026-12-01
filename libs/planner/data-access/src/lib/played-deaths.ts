@@ -11,13 +11,17 @@ import {
 } from './played-deaths-evidence';
 import { mechanicLabel } from './played-deaths-label';
 import { autoSpots, groupsByPosition, lightParty } from './played-deaths-spots';
-import type { PlayedDeath, Spots } from './played-deaths.model';
+import type { PlayedDeath, Spot, Spots } from './played-deaths.model';
 import { pullClock } from './pull-time';
 
 // A death this soon after a hit is the hit's (as `mechanicsOf` has it).
 const DEATH_MS = 3_000;
 // Hits of one attack this close together are one use of it.
 const SAME_USE_MS = 1_000;
+// A partner's hit this close to the player's own: they took it together.
+const WITH_PARTNER_MS = 500;
+// A share taken short of partners grows by up to this much more than their number.
+const PARTNER_SLACK = 1.5;
 // Deaths this close one after the other are one string of deaths.
 const STRING_MS = 10_000;
 // A shared hit (a stack) this much bigger than usual had players missing.
@@ -35,6 +39,9 @@ export function playedDeaths(
   timeline: ReferencedTimeline,
   catalog: ActionCatalog,
   spots: Spots = autoSpots(timeline),
+  // The spots the static's strategy has share an attack with `spot`
+  // (strategyPartners), when it says.
+  partnersOf?: (attack: string, spot: Spot) => Spot[] | null,
 ): PlayedDeath[] {
   const played: ReferencedTimeline = { ...timeline, completion: undefined };
   const mechanics = mechanicsOf(played);
@@ -129,7 +136,51 @@ export function playedDeaths(
     const usualUse = usualTargets(played, name, hit.at);
     const usual = usualUse?.count ?? 0;
     const grew = !!usualUse && unmitigated(hit) >= SHARED_GROWTH * usualUse.damage;
-    if (usual >= 2 && grew && targets.size < Math.min(usual, alive.length)) {
+
+    // The strategy's partners for it (the same instruction as theirs), each
+    // checked for a hit of it with the player's own (orbs popped one pair
+    // after the other land a second apart): one alive and not in it is to
+    // blame; one already dead left them alone, blamed as that death. Taken
+    // without them, a share grows by about their number: far more is a
+    // failed mechanic (a second orb popped), not a missing partner.
+    const mySpot = spots[player];
+    const mates = grew && mySpot ? partnersOf?.(name, mySpot) : null;
+    const shortOnly = !!mates && !!usualUse && unmitigated(hit) <= PARTNER_SLACK * (mates.length + 1) * usualUse.damage;
+    if (mates?.length && shortOnly) {
+      const theirs = played.players.filter((p) => spots[p.id] && mates.includes(spots[p.id])).map((p) => p.id);
+      const withThem = (id: number) =>
+        played.damage.some(
+          (h) =>
+            !h.tick &&
+            h.target === id &&
+            actionName.get(h.action) === name &&
+            Math.abs(h.at - hit.at) <= WITH_PARTNER_MS,
+        );
+      const away = theirs.filter((p) => !withThem(p));
+      const absent = away.filter((p) => alive.includes(p));
+      const gone = away.filter((p) => !alive.includes(p));
+      if (absent.length) {
+        return {
+          ...base,
+          cause: 'missedShare',
+          blame: absent,
+          reason: `${attack} is theirs to take with ${list(theirs)} by the strategy, but ${list(absent)} ${absent.length === 1 ? "wasn't" : "weren't"} in it, so they took more.`,
+        };
+      }
+      if (gone.length) {
+        return {
+          ...base,
+          cause: 'missedShare',
+          blame: [],
+          inheritsFrom: gone[0],
+          reason: `${attack} is theirs to take with ${list(gone)} by the strategy, who ${gone.length === 1 ? 'was' : 'were'} already dead, so they took it alone.`,
+        };
+      }
+    }
+
+    // (Not when the strategy pairs them and it was far beyond their share.)
+    const beyond = !!mates?.length && !shortOnly;
+    if (usual >= 2 && grew && !beyond && targets.size < Math.min(usual, alive.length)) {
       if (usual >= alive.length) {
         // Each light party in its own stack (where they stood tells them
         // apart): the members of the light party of the stack that was
@@ -263,6 +314,14 @@ export function playedDeaths(
   const results: PlayedDeath[] = [];
   for (const death of [...played.deaths].sort((a, b) => a.at - b.at)) {
     const own = explain(death);
+    // Alone because the partner died before: blamed as the partner's death.
+    if (own.inheritsFrom !== undefined) {
+      const earlier = results.filter((r) => r.player === own.inheritsFrom).at(-1);
+      if (earlier) {
+        own.blame = earlier.blame;
+        own.reason += ` Blamed as ${who(earlier.player)}'s death at ${pullClock(earlier.at)}.`;
+      }
+    }
     const dead = played.players.length - aliveIds(death.at - 1).length;
     let first = results.length;
     while (first > 0 && results[first - 1].at >= (results[first]?.at ?? death.at) - STRING_MS) first--;

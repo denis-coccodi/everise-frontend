@@ -53,25 +53,16 @@
                   <p class="dead"><span class="label">Already dead</span> {{ dead }}</p>
                 }
                 @let guide = guides().get(d);
-                @let shot = snapshots().get(d);
-                @if (guide || shot) {
+                @if (guide) {
                   <div class="guide">
-                    <!-- The strategy's picture beside where everyone stood, to compare. -->
-                    <div class="compare">
-                      @if (guide?.picture; as picture) {
-                        <img class="picture" [src]="pictureUrl(picture)" [alt]="guide.mechanic" loading="lazy" />
-                      }
-                      @if (shot) {
-                        <cdt-planner-death-snapshot [snapshot]="shot" [spots]="spots()" [died]="d.player" />
-                      }
-                    </div>
-                    @if (guide) {
-                      <p>
-                        <span class="label">{{ guide.mechanic }}</span> {{ guide.about }}
-                      </p>
-                      @if (guide.spot) {
-                        <p><span class="label">Their spot</span> {{ guide.spot }}</p>
-                      }
+                    @if (guide.picture; as picture) {
+                      <img class="picture" [src]="pictureUrl(picture)" [alt]="guide.mechanic" loading="lazy" />
+                    }
+                    <p>
+                      <span class="label">{{ guide.mechanic }}</span> {{ guide.about }}
+                    </p>
+                    @if (guide.spot) {
+                      <p><span class="label">Their spot</span> {{ guide.spot }}</p>
                     }
                   </div>
                 }

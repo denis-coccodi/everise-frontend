@@ -1,6 +1,7 @@
 import type { PullTimeline, TimelineHit } from '@everise/core/api-types';
 import { actionCatalog } from './planner-fixtures';
 import { playedDeaths } from './played-deaths';
+import type { Spot, Spots } from './played-deaths.model';
 
 // Attacks: a light-party stack shared by everyone, a puddle, a raidwide.
 const STACK = 900;
@@ -235,6 +236,78 @@ describe('playedDeaths', () => {
     expect(death.reason).toBe(
       'Puddle (the 4th time this pull, at 1:10) is taken by 2, but only Player 5 (NIN) was in it, so they took more. Player 6 (NIN) usually takes it with them.',
     );
+  });
+
+  describe("with the strategy's partners", () => {
+    const spots: Spots = { 1: 'MT', 2: 'OT', 3: 'H1', 4: 'H2', 5: 'M1', 6: 'M2', 7: 'R1', 8: 'R2' };
+    // The strategy pairs M1 with R1 for the puddle (the log learned M1 with M2).
+    const partnersOf = (attack: string, spot: Spot): Spot[] | null =>
+      attack === 'Puddle' ? (({ M1: ['R1'], R1: ['M1'] } as Partial<Record<Spot, Spot[]>>)[spot] ?? null) : null;
+    const towers = [40_000, 50_000, 60_000].flatMap((at) => [
+      hit(at, 5, PUDDLE, { unmitigated: 50_000 }),
+      hit(at, 6, PUDDLE, { unmitigated: 50_000 }),
+      hit(at + 3_000, 7, PUDDLE, { unmitigated: 50_000 }),
+      hit(at + 3_000, 8, PUDDLE, { unmitigated: 50_000 }),
+    ]);
+    const alone = hit(70_000, 5, PUDDLE, { unmitigated: 100_000, amount: 100_000, overkill: 20_000 });
+
+    it('blames the partner the strategy names, over the one the log learned', () => {
+      const base = timeline();
+      const [death] = playedDeaths(
+        {
+          ...base,
+          damage: [...base.damage, ...towers, alone],
+          deaths: [{ at: 71_000, player: 5, action: PUDDLE, source: 13 }],
+        },
+        actionCatalog(),
+        spots,
+        partnersOf,
+      );
+      expect([death.cause, death.blame]).toEqual(['missedShare', [7]]);
+      expect(death.reason).toBe(
+        "Puddle (the 4th time this pull, at 1:10) is theirs to take with Player 7 (NIN) by the strategy, but Player 7 (NIN) wasn't in it, so they took more.",
+      );
+    });
+
+    it('leaves a hit far beyond a share for two to the failed-mechanic rule (a second orb popped)', () => {
+      const base = timeline();
+      const huge = hit(70_000, 5, PUDDLE, { unmitigated: 1_000_000, amount: 1_000_000, overkill: 900_000 });
+      const [death] = playedDeaths(
+        {
+          ...base,
+          damage: [...base.damage, ...towers, huge],
+          deaths: [{ at: 71_000, player: 5, action: PUDDLE, source: 13 }],
+        },
+        actionCatalog(),
+        spots,
+        partnersOf,
+      );
+      expect([death.cause, death.blame]).toEqual(['failed', [5]]);
+    });
+
+    it("blames a lone player's death as their partner's, when the partner was already dead", () => {
+      const base = timeline();
+      // R1 fails a puddle at 1:05 and dies; M1 then takes the next one alone.
+      const failed = hit(65_000, 7, PUDDLE, { unmitigated: 700_000, amount: 700_000, overkill: 560_000 });
+      const deaths = playedDeaths(
+        {
+          ...base,
+          damage: [...base.damage, ...towers, failed, alone],
+          deaths: [
+            { at: 66_000, player: 7, action: PUDDLE, source: 13 },
+            { at: 71_000, player: 5, action: PUDDLE, source: 13 },
+          ],
+        },
+        actionCatalog(),
+        spots,
+        partnersOf,
+      );
+      const first = deaths.find((d) => d.player === 7);
+      const lone = deaths.find((d) => d.player === 5);
+      expect(lone).toMatchObject({ cause: 'missedShare', blame: first?.blame });
+      expect(lone?.reason).toContain('by the strategy, who was already dead, so they took it alone.');
+      expect(lone?.reason).toContain("Blamed as Player 7 (NIN)'s death at 1:06.");
+    });
   });
 
   it('blames the players who skipped a tower, not the ones its punishment killed', () => {

@@ -7,9 +7,8 @@ import {
   PlannerStore,
   StrategiesStore,
   deathGuide,
-  snapshotAt,
+  strategyPartners,
   PlayedDeath,
-  PullSnapshot,
   Spot,
   Spots,
   autoSpots,
@@ -19,7 +18,6 @@ import {
   playedDeaths,
   pullClock,
 } from '@everise/planner/data-access';
-import { DeathSnapshotComponent } from '../death-snapshot/death-snapshot.component';
 import { readFold, saveFold } from '../fold-state';
 import { SpotsComponent } from '../spots/spots.component';
 import { readSpots, saveSpots } from './spots-state';
@@ -34,7 +32,7 @@ import { readSpots, saveSpots } from './spots-state';
   selector: 'cdt-planner-deaths',
   templateUrl: './deaths.component.html',
   styleUrls: ['../fold.scss', './deaths.component.scss'],
-  imports: [DeathSnapshotComponent, FieldComponent, InputComponent, SpotsComponent],
+  imports: [FieldComponent, InputComponent, SpotsComponent],
   providers: [StrategiesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -67,7 +65,12 @@ export class DeathsComponent {
 
   protected readonly deaths = computed<PlayedDeath[]>(() => {
     const { pull, catalog } = this.store;
-    return pull.hasValue() && catalog.hasValue() ? playedDeaths(pull.value(), catalog.value(), this.spots()) : [];
+    if (!pull.hasValue() || !catalog.hasValue()) return [];
+    const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
+    const strategy = this.strategies.strategy();
+    const partnersOf =
+      fight && strategy ? (attack: string, spot: Spot) => strategyPartners(fight, strategy, attack, spot) : undefined;
+    return playedDeaths(pull.value(), catalog.value(), this.spots(), partnersOf);
   });
   private readonly names = computed(
     () =>
@@ -115,17 +118,6 @@ export class DeathsComponent {
       if (guide) guides.set(d, guide);
     }
     return guides;
-  });
-
-  // Where everyone stood at each death, from the log's positions.
-  protected readonly snapshots = computed(() => {
-    const shots = new Map<PlayedDeath, PullSnapshot>();
-    if (!this.store.pull.hasValue()) return shots;
-    for (const d of this.deaths()) {
-      const shot = snapshotAt(this.store.pull.value(), d.at);
-      if (shot?.players.length) shots.set(d, shot);
-    }
-    return shots;
   });
 
   // Who was already dead when each player died: their name and spot.

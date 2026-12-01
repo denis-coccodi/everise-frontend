@@ -13,7 +13,7 @@ export { deathsText } from './lib/plan-deaths-text';
 export { playedDeaths } from './lib/played-deaths';
 export { deadAt } from './lib/played-deaths-evidence';
 export { snapshotAt } from './lib/played-deaths-snapshot';
-export { deathGuide } from './lib/fight-strategy';
+export { deathGuide, strategyPartners } from './lib/fight-strategy';
 export { StrategiesStore } from './lib/strategies.store';
 export type { DeathGuide, WtfdigFight, WtfdigIndex } from './lib/fight-strategy.model';
 export { SPOTS, autoSpots, lightParty } from './lib/played-deaths-spots';
