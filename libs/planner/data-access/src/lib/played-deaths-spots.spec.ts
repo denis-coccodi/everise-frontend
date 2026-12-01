@@ -83,6 +83,21 @@ describe('autoSpots', () => {
   });
 });
 
+describe('autoSpots by role', () => {
+  it('puts a third melee in a ranged spot, and never a DPS in a tank or healer spot', () => {
+    // Three melee and one ranged (the DNC swapped for a SAM): the spare melee is R2.
+    const base = pull();
+    const players = base.players.map((p) => (p.id === 7 ? { ...p, job: 'SAM', role: 'melee' } : p));
+    const spots = autoSpots({ ...base, players, damage: base.damage.slice(0, 3) });
+    expect([spots[5], spots[6], spots[8], spots[7]]).toEqual(['M1', 'M2', 'R1', 'R2']);
+    // With a tank short, OT stays empty rather than go to a DPS.
+    const oneTank = players.map((p) => (p.id === 1 ? { ...p, job: 'MCH', role: 'ranged' } : p));
+    const short = autoSpots({ ...base, players: oneTank, damage: base.damage.slice(0, 2) });
+    expect(Object.values(short)).not.toContain('OT');
+    expect(short[2]).toBe('MT');
+  });
+});
+
 describe('lightParty', () => {
   it('puts MT, H1, M1, R1 in the first and the rest in the second', () => {
     expect(['MT', 'H1', 'M1', 'R1'].map((s) => lightParty(s as 'MT'))).toEqual([1, 1, 1, 1]);
