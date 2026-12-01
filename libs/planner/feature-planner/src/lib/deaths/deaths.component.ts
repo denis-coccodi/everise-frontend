@@ -13,6 +13,8 @@ import {
   Spot,
   Spots,
   autoSpots,
+  clockSpots,
+  clockVotes,
   playedDeaths,
   pullClock,
 } from '@everise/planner/data-access';
@@ -44,9 +46,15 @@ export class DeathsComponent {
   // Each player's spot: the log's, with the player's changes (kept by report).
   private readonly edits = signal<Spots>({});
   private readonly loaded = effect(() => this.edits.set(readSpots(this.store.code())));
-  private readonly logSpots = computed<Spots>(() =>
-    this.store.pull.hasValue() ? autoSpots(this.store.pull.value()) : {},
-  );
+  // The log's spots, by the strategy's clock spots where it has them.
+  private readonly logSpots = computed<Spots>(() => {
+    if (!this.store.pull.hasValue()) return {};
+    const pull = this.store.pull.value();
+    const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
+    const strategy = this.strategies.strategy();
+    const clock = fight && strategy ? clockSpots(fight, strategy) : null;
+    return autoSpots(pull, clock ? clockVotes(pull, clock) : undefined);
+  });
   protected readonly spots = computed<Spots>(() => ({ ...this.logSpots(), ...this.edits() }));
   protected readonly edited = computed(() => Object.keys(this.edits()).length > 0);
   protected readonly party = computed(() =>
