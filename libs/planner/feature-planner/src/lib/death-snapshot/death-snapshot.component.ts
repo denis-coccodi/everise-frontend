@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { PullSnapshot, Spots, pullClock } from '@everise/planner/data-access';
 
-// Where everyone stood when a player died, drawn from the log's positions
-// (top-down, north up, square around where players stood in the pull): a dot
-// a player, the one who died marked; players standing together share one
-// label ("M1 H1"). The caption names the spots the log has no position for
-// then: often who was out of place. Next to the strategy's picture, to compare.
+// Where everyone stood when the hit that killed a player landed, drawn from
+// the log's positions (top-down, around the arena's centre): a dot a player,
+// the one who died marked; players standing together share one label
+// ("M1 H1"); the enemies that cast then as rings named by what they cast
+// (Enuo's orbs where they popped), the boss filled. Turned to the mechanic's
+// new north where it has one (the tanks' orbs at the top), as the strategy's
+// picture is drawn. The caption names the spots the log has no position for
+// then. Next to the strategy's picture, to compare.
 @Component({
   selector: 'cdt-planner-death-snapshot',
   templateUrl: './death-snapshot.component.html',
@@ -17,11 +20,10 @@ export class DeathSnapshotComponent {
   readonly spots = input.required<Spots>();
   readonly died = input.required<number>();
 
-  // A square around where players stood, so the arena isn't stretched.
+  // The square drawn, around the arena's centre.
   protected readonly area = computed(() => {
-    const { minX, maxX, minY, maxY } = this.snapshot().bounds;
-    const side = Math.max(maxX - minX, maxY - minY);
-    return { x: (minX + maxX - side) / 2, y: (minY + maxY - side) / 2, side };
+    const { centre, half } = this.snapshot();
+    return { x: centre.x - half, y: centre.y - half, side: half * 2 };
   });
   protected readonly viewBox = computed(() => {
     const { x, y, side } = this.area();
@@ -49,10 +51,18 @@ export class DeathSnapshotComponent {
       .map(([, spot]) => spot)
       .join(', ');
   });
+  // What is at the top: the mechanic's new north, or the arena's.
+  protected readonly top = computed(() => {
+    const north = this.snapshot().north;
+    return north ? `turned so ${north} is at the top (the mechanic's new north)` : 'north up';
+  });
   protected readonly label = computed(() => {
-    const n = this.snapshot().players.length;
+    const { players, enemies } = this.snapshot();
+    const n = players.length;
+    const orbs = enemies.filter((e) => !e.boss).length;
     const missing = this.unplaced() ? ` No position then for ${this.unplaced()}.` : '';
-    return `Where everyone stood at ${this.time()}, from the log: ${n} ${n === 1 ? 'player' : 'players'} placed.${missing}`;
+    const drawn = orbs ? `, ${orbs} ${orbs === 1 ? 'enemy' : 'enemies'} as they cast` : '';
+    return `Where everyone stood at ${this.time()}, from the log, ${this.top()}: ${n} ${n === 1 ? 'player' : 'players'} placed${drawn}.${missing}`;
   });
 
   // A player's spot, or a question mark for one without (their log has none).

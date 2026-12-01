@@ -25,6 +25,29 @@
   stroke-width: 0.2;
 }
 
+// The enemies that cast then (orbs where they popped), as rings.
+.enemy {
+  fill: none;
+  stroke: var(--color-contrast-muted);
+  stroke-width: 0.3;
+}
+
+// The new north's enemy (the tanks' orbs).
+.north {
+  stroke: var(--color-accent);
+  stroke-width: 0.5;
+}
+
+// The boss.
+.boss {
+  fill: var(--color-contrast-faint);
+}
+
+.enemy-name {
+  fill: var(--color-contrast-muted);
+  font-family: var(--font-body);
+}
+
 // The player who died.
 .died {
   fill: var(--color-danger);

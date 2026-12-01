@@ -1,5 +1,6 @@
 // The pull's deaths, under the HP chart. Uses the theme's role tokens only
 // (libs/ui/components/src/theme).
+@use '../../../../../ui/components/src/theme/breakpoints' as bp;
 
 :host {
   display: block;
@@ -79,6 +80,18 @@
   margin-top: 0.5rem;
   padding-top: 0.5rem;
   border-top: var(--border-width) solid var(--color-border-faint);
+}
+
+// The strategy's picture and the log's map: stacked on phones, side by side
+// from tablets up.
+.compare {
+  display: grid;
+  gap: 0.5rem;
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
 }
 
 .picture {

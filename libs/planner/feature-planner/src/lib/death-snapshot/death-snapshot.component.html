@@ -2,6 +2,19 @@
   @let r = radius();
   @let box = area();
   <rect class="arena" [attr.x]="box.x" [attr.y]="box.y" [attr.width]="box.side" [attr.height]="box.side" />
+  @for (e of snapshot().enemies; track $index) {
+    <circle
+      [class]="e.boss ? 'enemy boss' : e.name === snapshot().north ? 'enemy north' : 'enemy'"
+      [attr.cx]="e.x"
+      [attr.cy]="e.y"
+      [attr.r]="r * 1.6"
+    />
+    @if (!e.boss) {
+      <text class="enemy-name" [attr.x]="e.x" [attr.y]="e.y + r * 3.2" [attr.font-size]="r * 1.1" text-anchor="middle">
+        {{ e.name }}
+      </text>
+    }
+  }
   @for (p of snapshot().players; track p.id) {
     <circle [class]="p.id === died() ? 'dot died' : 'dot'" [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="r" />
   }
@@ -10,7 +23,7 @@
   }
 </svg>
 <p class="caption">
-  As the log has it, at {{ time() }}.
+  As the log has it, at {{ time() }}, {{ top() }}.
   @if (unplaced()) {
     No position then for {{ unplaced() }}.
   }

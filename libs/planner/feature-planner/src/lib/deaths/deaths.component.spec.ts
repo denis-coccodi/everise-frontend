@@ -103,6 +103,20 @@ describe('DeathsComponent', () => {
     expect(localStorage.getItem('planner.strategy.m9s')).toBe('toxic');
   });
 
+  it('draws where everyone stood when the hit that killed them landed, from the log, beside the strategy', async () => {
+    const timeline = pullTimeline();
+    // Every hit with where they stood.
+    const placed = {
+      ...timeline,
+      damage: timeline.damage.map((h, i) => ({ ...h, position: { x: 95 + i, y: 100 } })),
+    };
+    const { page } = await renderPull(placed);
+    const map = page.querySelector('#planner-deaths .compare cdt-planner-death-snapshot svg');
+
+    expect(map?.getAttribute('aria-label')).toContain('Where everyone stood at 3:20, from the log, north up');
+    expect(map?.querySelector('circle.died')).not.toBeNull();
+  });
+
   it("isn't shown for a fight wtfdig doesn't cover: blame needs a strategy", async () => {
     const { page } = await renderPull(undefined, undefined, false);
 

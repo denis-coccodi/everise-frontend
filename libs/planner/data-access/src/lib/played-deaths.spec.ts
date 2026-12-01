@@ -28,6 +28,7 @@ const hit = (at: number, target: number, action: number, extra: Partial<Timeline
   statuses: [],
   hp: 140_000,
   position: null,
+  sourcePosition: null,
   ...extra,
 });
 

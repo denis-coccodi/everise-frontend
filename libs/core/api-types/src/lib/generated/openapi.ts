@@ -5570,6 +5570,10 @@ export interface components {
           x: number;
           y: number;
         } | null;
+        sourcePosition: {
+          x: number;
+          y: number;
+        } | null;
       }[];
       heals: {
         at: number;
@@ -5598,6 +5602,10 @@ export interface components {
         target: number | null;
         action: number;
         castMs: number | null;
+        position: {
+          x: number;
+          y: number;
+        } | null;
       }[];
       enemyCasts: {
         at: number;
@@ -5605,6 +5613,10 @@ export interface components {
         target: number | null;
         action: number;
         castMs: number | null;
+        position: {
+          x: number;
+          y: number;
+        } | null;
       }[];
       auras: {
         status: number;

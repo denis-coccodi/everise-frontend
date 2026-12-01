@@ -56,7 +56,7 @@ export function mpPastWipePoint(
   const casts: TimelineCast[] = [];
   if (spender)
     for (let at = from + spender.every; at <= end; at += spender.every) {
-      casts.push({ at, source: player.id, target: null, action: spender.action, castMs: null });
+      casts.push({ at, source: player.id, target: null, action: spender.action, castMs: null, position: null });
       events.push({ at: at + SPENT_MS, mp: -spender.cost });
     }
   let mp = [...player.mp].reverse().find((r) => r.at <= from && (!down || r.mp > 0))?.mp ?? max;

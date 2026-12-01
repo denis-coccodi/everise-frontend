@@ -5,11 +5,13 @@ import {
   DeathCause,
   DeathGuide,
   KNOCKBACKS,
+  NEW_NORTH,
   PlannerStore,
   StrategiesStore,
   deathGuide,
   strategyPartners,
   PlayedDeath,
+  PullSnapshot,
   Spot,
   Spots,
   autoSpots,
@@ -18,7 +20,9 @@ import {
   deadAt,
   playedDeaths,
   pullClock,
+  snapshotAt,
 } from '@everise/planner/data-access';
+import { DeathSnapshotComponent } from '../death-snapshot/death-snapshot.component';
 import { readFold, saveFold } from '../fold-state';
 import { SpotsComponent } from '../spots/spots.component';
 import { readSpots, saveSpots } from './spots-state';
@@ -33,7 +37,7 @@ import { readSpots, saveSpots } from './spots-state';
   selector: 'cdt-planner-deaths',
   templateUrl: './deaths.component.html',
   styleUrls: ['../fold.scss', './deaths.component.scss'],
-  imports: [FieldComponent, InputComponent, SpotsComponent],
+  imports: [DeathSnapshotComponent, FieldComponent, InputComponent, SpotsComponent],
   providers: [StrategiesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -124,6 +128,22 @@ export class DeathsComponent {
       if (guide) guides.set(d, guide);
     }
     return guides;
+  });
+
+  // Where everyone stood when the hit that killed each player landed, with
+  // the enemies then (orbs where they popped), turned to the mechanic's new
+  // north where the fight has one (NEW_NORTH).
+  protected readonly snapshots = computed(() => {
+    const shots = new Map<PlayedDeath, PullSnapshot>();
+    if (!this.store.pull.hasValue()) return shots;
+    const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
+    for (const d of this.deaths()) {
+      const mechanic = this.guides().get(d)?.mechanic;
+      const north = (fight && mechanic && NEW_NORTH[fight.key]?.[mechanic]) || null;
+      const shot = snapshotAt(this.store.pull.value(), d.hitAt ?? d.at, north);
+      if (shot) shots.set(d, shot);
+    }
+    return shots;
   });
 
   // Who was already dead when each player died: their name and spot.

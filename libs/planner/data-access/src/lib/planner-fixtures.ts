@@ -137,9 +137,18 @@ export function pullTimeline(): PullTimeline {
     tick: false,
     statuses: [1191, 297, 48],
     hp: 285_090,
+    position: null,
+    sourcePosition: null,
     ...extra,
   });
-  const cast = (at: number, source: number, action: number) => ({ at, source, target: null, action, castMs: null });
+  const cast = (at: number, source: number, action: number) => ({
+    at,
+    source,
+    target: null,
+    action,
+    castMs: null,
+    position: null,
+  });
   return {
     code: 'aBcD1234eFgH5678',
     pullId: 3,
@@ -173,7 +182,7 @@ export function pullTimeline(): PullTimeline {
     heals: [],
     absorbs: [],
     playerCasts: [cast(60_000, 1, 7531), cast(61_000, 1, 7535), cast(62_000, 1, 9), cast(63_000, 2, 185)],
-    enemyCasts: [{ at: 60_300, source: 13, target: -1, action: 45956, castMs: 4_700 }],
+    enemyCasts: [{ at: 60_300, source: 13, target: -1, action: 45956, castMs: 4_700, position: null }],
     auras: [
       { status: 1193, source: 1, target: 13, from: 61_000, to: 76_000, stacks: null, shield: null },
       { status: 1191, source: 1, target: 1, from: 60_000, to: 80_000, stacks: null, shield: null },

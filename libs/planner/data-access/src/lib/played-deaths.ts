@@ -77,7 +77,7 @@ export function playedDeaths(
     const name = actionName.get(hit.action) ?? 'an unknown attack';
     // Damage from a debuff: the mechanic that put it on them, too.
     const from = debuffFrom(played, hit);
-    const base = { player, at, killedBy: name, ...(from && { debuffFrom: from }) };
+    const base = { player, at, killedBy: name, hitAt: hit.at, ...(from && { debuffFrom: from }) };
     // In every reason: which time in the pull, and when.
     const attack = `${mechanicLabel(played, name, hit.at)}${from ? `, ${from}'s debuff,` : ''}`;
     const mechanic = mechanics.find(
