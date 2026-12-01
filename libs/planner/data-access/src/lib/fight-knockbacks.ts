@@ -5,7 +5,8 @@
 // assumed there.
 export const KNOCKBACKS: Record<string, string[]> = {
   // Enuo (Extreme): an orb popped alone pushes the player out whatever
-  // anti-knockback they used (the user's word, 2026-12-01); every such death
-  // on their logs came 2.3-2.5 s after it.
-  ex8: ['Burst'],
+  // anti-knockback they used, the tanks' big ones (Violent Burst) too (the
+  // user's word, 2026-12-01); every such death on their logs came 2.3-2.5 s
+  // after it.
+  ex8: ['Burst', 'Violent Burst'],
 };
