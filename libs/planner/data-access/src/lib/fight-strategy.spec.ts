@@ -55,6 +55,20 @@ describe('deathGuide', () => {
     expect(deathGuide(fight, 'hector', 'Return to Nothing', 'MT')?.about).toBe('Dodge the orbs');
   });
 
+  it("finds a mechanic wtfdig names otherwise through the fight's aliases (Enuo's Burst: Orb Pops)", () => {
+    const pops = {
+      ...fight,
+      strategies: [
+        {
+          ...fight.strategies[0],
+          strats: [{ phaseName: 'Gaze of the Void', mechs: [{ mechanic: 'Orb Pops', description: 'Pop the orbs' }] }],
+        },
+      ],
+    };
+    expect(deathGuide(pops, 'hector', 'Burst', 'R1')?.mechanic).toBe('Orb Pops');
+    expect(deathGuide(pops, 'hector', 'Big Burst', 'R1')?.mechanic).toBe('Orb Pops');
+  });
+
   it("gives nothing for an attack the strategy doesn't name: no guess", () => {
     expect(deathGuide(fight, 'hector', 'Big Burst', 'MT')).toBeNull();
   });

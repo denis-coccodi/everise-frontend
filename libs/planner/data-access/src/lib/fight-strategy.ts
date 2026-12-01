@@ -7,6 +7,7 @@ import type {
   WtfdigFight,
 } from './fight-strategy.model';
 import type { Spot } from './played-deaths.model';
+import { STRATEGY_ALIASES } from './strategy-aliases';
 
 // Each spot as wtfdig names it: a role, in light party 1 or 2.
 const ROLE_OF: Record<Spot, [string, number]> = {
@@ -21,7 +22,8 @@ const ROLE_OF: Record<Spot, [string, number]> = {
 };
 
 // What the strategy says about the mechanic an attack belongs to, for a
-// player in `spot`: matched by name, exactly or with every word of the
+// player in `spot`: the mechanic the fight's aliases give the attack
+// (STRATEGY_ALIASES), else matched by name, exactly or with every word of the
 // attack in the strategy's name for it ("Dense Emptiness" in "Airy/Dense
 // Emptiness"). Null when the strategy has nothing for it: no guess.
 export function deathGuide(
@@ -34,7 +36,9 @@ export function deathGuide(
   if (!strategy) return null;
   const mechanics = mechanicsOf(strategy);
   const words = attack.toLowerCase().split(/\s+/).filter(Boolean);
+  const alias = STRATEGY_ALIASES[fight.key]?.find((a) => a.attacks.includes(attack))?.mechanic;
   const mechanic =
+    (alias ? mechanics.find((m) => m.mechanic === alias) : undefined) ??
     mechanics.find((m) => m.mechanic.toLowerCase() === attack.toLowerCase()) ??
     mechanics.find((m) => words.length > 0 && words.every((w) => m.mechanic.toLowerCase().includes(w)));
   if (!mechanic) return null;
