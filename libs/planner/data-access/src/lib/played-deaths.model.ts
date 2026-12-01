@@ -32,3 +32,12 @@ export type Spot = 'MT' | 'OT' | 'H1' | 'H2' | 'M1' | 'M2' | 'R1' | 'R2';
 
 // Each player's spot, by their id.
 export type Spots = Record<number, Spot>;
+
+// Where everyone stood at a moment of the pull, from the log: each player's
+// position at their hit closest to it (none when no hit of theirs is near),
+// within the bounds of everywhere players stood in the pull, in yalms.
+export interface PullSnapshot {
+  at: number;
+  bounds: { minX: number; maxX: number; minY: number; maxY: number };
+  players: { id: number; x: number; y: number }[];
+}

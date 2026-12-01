@@ -7,13 +7,16 @@ import {
   PlannerStore,
   StrategiesStore,
   deathGuide,
+  snapshotAt,
   PlayedDeath,
+  PullSnapshot,
   Spot,
   Spots,
   autoSpots,
   playedDeaths,
   pullClock,
 } from '@everise/planner/data-access';
+import { DeathSnapshotComponent } from '../death-snapshot/death-snapshot.component';
 import { readFold, saveFold } from '../fold-state';
 import { SpotsComponent } from '../spots/spots.component';
 import { readSpots, saveSpots } from './spots-state';
@@ -28,7 +31,7 @@ import { readSpots, saveSpots } from './spots-state';
   selector: 'cdt-planner-deaths',
   templateUrl: './deaths.component.html',
   styleUrls: ['../fold.scss', './deaths.component.scss'],
-  imports: [FieldComponent, InputComponent, SpotsComponent],
+  imports: [DeathSnapshotComponent, FieldComponent, InputComponent, SpotsComponent],
   providers: [StrategiesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -103,6 +106,17 @@ export class DeathsComponent {
       if (guide) guides.set(d, guide);
     }
     return guides;
+  });
+
+  // Where everyone stood at each death, from the log's positions.
+  protected readonly snapshots = computed(() => {
+    const shots = new Map<PlayedDeath, PullSnapshot>();
+    if (!this.store.pull.hasValue()) return shots;
+    for (const d of this.deaths()) {
+      const shot = snapshotAt(this.store.pull.value(), d.at);
+      if (shot?.players.length) shots.set(d, shot);
+    }
+    return shots;
   });
 
   protected pictureUrl(path: string) {
