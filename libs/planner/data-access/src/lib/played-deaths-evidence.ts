@@ -1,4 +1,4 @@
-import type { ActionCatalog, PullTimeline, TimelineHit } from '@everise/core/api-types';
+import type { ActionCatalog, PullTimeline, TimelineDeath, TimelineHit } from '@everise/core/api-types';
 import type { ReferencedTimeline } from '@everise/planner/scheduler';
 
 // What the log says around a death, for working out why it happened
@@ -185,6 +185,27 @@ export function usesOf(t: PullTimeline, isIt: (hit: TimelineHit) => boolean): { 
   return uses;
 }
 
+// The statuses the catalog knows as mitigations.
+export function mitigationStatuses(catalog: ActionCatalog): Set<number> {
+  return new Set(
+    catalog.actions.flatMap((a) =>
+      a.effects.filter((e) => e.kind === 'mitigation' && e.statusId).map((e) => e.statusId!),
+    ),
+  );
+}
+
+// The hit that killed a player: the last in the `withinMs` before their
+// death of what the log says killed them, else their last hit (not a tick
+// if there is one).
+export function killingHit(timeline: PullTimeline, death: TimelineDeath, withinMs: number): TimelineHit | undefined {
+  const before = timeline.damage.filter(
+    (h) => h.target === death.player && h.at <= death.at && death.at - h.at <= withinMs,
+  );
+  return (
+    before.filter((h) => h.action === death.action).at(-1) ?? before.filter((h) => !h.tick).at(-1) ?? before.at(-1)
+  );
+}
+
 // The mitigations (the catalog's) usually up when an attack hits, on the
 // player or as a debuff on the enemy, that weren't for this hit, with who
 // usually puts each up.
@@ -193,11 +214,7 @@ export function missingMitigations(
   catalog: ActionCatalog,
   hit: TimelineHit,
 ): { status: number; by: number | null }[] {
-  const mitigations = new Set(
-    catalog.actions.flatMap((a) =>
-      a.effects.filter((e) => e.kind === 'mitigation' && e.statusId).map((e) => e.statusId!),
-    ),
-  );
+  const mitigations = mitigationStatuses(catalog);
   const upFor = (h: TimelineHit) =>
     new Set([
       ...h.statuses,

@@ -365,6 +365,60 @@ describe('playedDeaths', () => {
     expect(deaths.at(-1)).toMatchObject({ player: 4, cause: 'cascade', blame: [7] });
   });
 
+  it('blames a player hit apart from the hit the whole party takes (a baited puddle), not the healers', () => {
+    const base = timeline();
+    const puddle = hit(28_000, 5, RAIDWIDE, { amount: 60_000, hp: 0, overkill: 10_000 });
+    const [death] = deathsOf({
+      ...base,
+      damage: [...base.damage, puddle],
+      deaths: [{ at: 28_500, player: 5, action: RAIDWIDE, source: 13 }],
+    });
+    expect([death.cause, death.blame]).toEqual(['failed', [5]]);
+    expect(death.reason).toContain('apart from the hit the whole party takes at 0:30');
+  });
+
+  it("doesn't call a hit stray when the attack lands like that most times (its design)", () => {
+    const base = timeline();
+    const early = [9_000, 19_000].map((at) => hit(at, 5, RAIDWIDE));
+    const puddle = hit(28_000, 5, RAIDWIDE, { amount: 60_000, hp: 0, overkill: 10_000 });
+    const [death] = deathsOf({
+      ...base,
+      damage: [...base.damage, ...early, puddle],
+      deaths: [{ at: 28_500, player: 5, action: RAIDWIDE, source: 13 }],
+    });
+    expect(death.reason).not.toContain('apart from');
+  });
+
+  it('blames a player left low by a puddle they stood in, not the healers', () => {
+    const base = timeline();
+    const puddle = hit(27_000, 6, RAIDWIDE, { amount: 120_000, hp: 80_000 });
+    const lethal = hit(30_000, 6, RAIDWIDE, { amount: 60_000, hp: 0 });
+    const [death] = deathsOf({
+      ...base,
+      damage: [...base.damage.filter((h) => !(h.at === 30_000 && h.target === 6)), puddle, lethal],
+      deaths: [{ at: 30_200, player: 6, action: RAIDWIDE, source: 13 }],
+    });
+    expect([death.cause, death.blame]).toEqual(['failed', [6]]);
+    expect(death.reason).toBe(
+      'They were at 30% HP when Big Raidwide (the 3rd time this pull, at 0:30) hit, from another hit of it at 0:27 that landed on them apart from the rest of the party: an AoE they stood in, too soon for healers to make up.',
+    );
+  });
+
+  it('shares a tank buster on a tank low on HP between the healers and the tank', () => {
+    const base = timeline();
+    const BUSTER = 904;
+    const busters = [40_000, 50_000].map((at) => hit(at, 1, BUSTER));
+    const lethal = hit(70_000, 1, BUSTER, { amount: 60_000, hp: 0, overkill: 10_000 });
+    const [death] = deathsOf({
+      ...base,
+      actions: [...base.actions, { id: BUSTER, name: 'Heavy Cleave' }],
+      damage: [...base.damage, ...busters, lethal],
+      deaths: [{ at: 70_500, player: 1, action: BUSTER, source: 13 }],
+    });
+    expect([death.cause, death.blame]).toEqual(['shortfall', [3, 4, 1]]);
+    expect(death.reason).toContain('is a tank buster. They were at 30% HP when it hit, with no mitigation up');
+  });
+
   it("says when the log doesn't tell what killed them", () => {
     const [fall, unknown] = deathsOf(
       timeline({
