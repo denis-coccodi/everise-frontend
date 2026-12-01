@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { API_URL } from '@everise/core/http-client';
+import { FieldComponent, InputComponent } from '@everise/ui/components';
 import {
   DeathCause,
+  DeathGuide,
   PlannerStore,
+  StrategiesStore,
+  deathGuide,
   PlayedDeath,
   Spot,
   Spots,
@@ -14,17 +19,23 @@ import { SpotsComponent } from '../spots/spots.component';
 import { readSpots, saveSpots } from './spots-state';
 
 // The pull's deaths as they were played, before any replanning: when each
-// player died, to what, why, and who is to blame. A section that folds away
-// under its heading, as the timeline and the HP chart do.
+// player died, to what, why, and who is to blame, with what the static's
+// strategy (from wtfdig) says of that mechanic for the player's spot, and its
+// picture. Only for fights wtfdig covers: without a strategy, blame is
+// guesswork. A section that folds away under its heading, as the timeline
+// and the HP chart do.
 @Component({
   selector: 'cdt-planner-deaths',
   templateUrl: './deaths.component.html',
   styleUrls: ['../fold.scss', './deaths.component.scss'],
-  imports: [SpotsComponent],
+  imports: [FieldComponent, InputComponent, SpotsComponent],
+  providers: [StrategiesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeathsComponent {
   private readonly store = inject(PlannerStore);
+  protected readonly strategies = inject(StrategiesStore);
+  private readonly apiUrl = inject(API_URL);
   protected readonly open = signal(readFold(FOLD_KEY));
 
   // Each player's spot: the log's, with the player's changes (kept by report).
@@ -79,6 +90,23 @@ export class DeathsComponent {
   protected blameOf(death: PlayedDeath) {
     if (death.blame.length) return death.blame.map((p) => this.name(p)).join(', ');
     return death.cause === 'wipe' ? 'Nobody: the boss wasn’t killed in time' : 'Nobody the log can name';
+  }
+
+  // What the chosen strategy says of each death's mechanic, by the death.
+  protected readonly guides = computed(() => {
+    const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
+    const strategy = this.strategies.strategy();
+    const guides = new Map<PlayedDeath, DeathGuide>();
+    if (!fight || !strategy) return guides;
+    for (const d of this.deaths()) {
+      const guide = d.killedBy && deathGuide(fight, strategy, d.killedBy, this.spots()[d.player]);
+      if (guide) guides.set(d, guide);
+    }
+    return guides;
+  });
+
+  protected pictureUrl(path: string) {
+    return `${this.apiUrl}/planner/pictures/${path}`;
   }
 
   protected setSpot({ player, spot }: { player: number; spot: Spot }) {

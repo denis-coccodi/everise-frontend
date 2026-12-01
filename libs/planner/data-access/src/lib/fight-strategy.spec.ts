@@ -1,0 +1,69 @@
+import { deathGuide, picturePath } from './fight-strategy';
+import type { WtfdigFight } from './fight-strategy.model';
+
+const fight: WtfdigFight = {
+  key: 'ex8',
+  patch: '75',
+  title: 'The Unmaking (Extreme)',
+  strategies: [
+    {
+      stratName: 'hector',
+      description: '',
+      stratUrl: '',
+      strats: [
+        {
+          phaseName: 'Emptiness',
+          mechs: [
+            {
+              mechanic: 'Airy/Dense Emptiness',
+              description: 'Light party stacks on healers',
+              imageUrl: './ex8/hector-dense.webp',
+              strats: [
+                { role: 'Healer', party: 2, description: 'East (B side)', imageUrl: './ex8/hector-dense-h2.webp' },
+                { role: 'Melee', party: 1, description: { hector: 'West (D side)', other: 'North' } },
+              ],
+            },
+          ],
+        },
+        {
+          phaseName: 'Variants',
+          mechs: { cw: [{ mechanic: 'Return to Nothing (Orbs)', description: 'Dodge the orbs' }] },
+        },
+      ],
+    },
+  ],
+};
+
+describe('deathGuide', () => {
+  it("gives the mechanic's text, the spot's and its picture, matching every word of the attack", () => {
+    expect(deathGuide(fight, 'hector', 'Dense Emptiness', 'H2')).toEqual({
+      mechanic: 'Airy/Dense Emptiness',
+      about: 'Light party stacks on healers',
+      spot: 'East (B side)',
+      picture: 'ex8/hector-dense-h2.webp',
+    });
+  });
+
+  it("takes the strategy's own text, and the mechanic's picture when the spot has none", () => {
+    expect(deathGuide(fight, 'hector', 'Dense Emptiness', 'M1')).toMatchObject({
+      spot: 'West (D side)',
+      picture: 'ex8/hector-dense.webp',
+    });
+  });
+
+  it("finds a mechanic in a phase's first set of variants", () => {
+    expect(deathGuide(fight, 'hector', 'Return to Nothing', 'MT')?.about).toBe('Dodge the orbs');
+  });
+
+  it("gives nothing for an attack the strategy doesn't name: no guess", () => {
+    expect(deathGuide(fight, 'hector', 'Big Burst', 'MT')).toBeNull();
+  });
+});
+
+describe('picturePath', () => {
+  it("gives the path under the backend's pictures, only for wtfdig's own", () => {
+    expect(picturePath('./ex8/a.webp')).toBe('ex8/a.webp');
+    expect(picturePath('https://example.com/a.webp')).toBeNull();
+    expect(picturePath(null)).toBeNull();
+  });
+});

@@ -1,48 +1,74 @@
-<section aria-labelledby="planner-deaths-heading">
-  <h3 id="planner-deaths-heading" class="fold-heading">
-    <button
-      type="button"
-      class="disclosure"
-      aria-controls="planner-deaths"
-      [attr.aria-expanded]="open()"
-      (click)="toggle()"
-    >
-      Deaths in this pull ({{ deaths().length }})
-    </button>
-  </h3>
-  <div id="planner-deaths">
-    @if (open()) {
-      <cdt-planner-spots
-        [players]="party()"
-        [spots]="spots()"
-        [edited]="edited()"
-        (picked)="setSpot($event)"
-        (restored)="resetSpots()"
-      />
-      @if (deaths().length) {
-        <p class="note">
-          As it was played, from the log: who died to what, why, and who is to blame. Deaths after a wipe was under way
-          are blamed like the one that started it.
-        </p>
-        @if (tally()) {
-          <p class="tally"><span class="label">Blamed</span> {{ tally() }}</p>
+@if (strategies.covered()) {
+  <section aria-labelledby="planner-deaths-heading">
+    <h3 id="planner-deaths-heading" class="fold-heading">
+      <button
+        type="button"
+        class="disclosure"
+        aria-controls="planner-deaths"
+        [attr.aria-expanded]="open()"
+        (click)="toggle()"
+      >
+        Deaths in this pull ({{ deaths().length }})
+      </button>
+    </h3>
+    <div id="planner-deaths">
+      @if (open()) {
+        @if (strategies.fight.value(); as fight) {
+          <cdt-field label="Strategy" for="planner-strategy" hint="As the static plays the fight (from wtfdig).">
+            <select #pick id="planner-strategy" cdtInput="sm" (change)="strategies.choose(pick.value)">
+              @for (s of fight.strategies; track s.stratName) {
+                <option [value]="s.stratName" [selected]="s.stratName === strategies.strategy()">
+                  {{ s.stratName }}
+                </option>
+              }
+            </select>
+          </cdt-field>
         }
-        <ol class="deaths">
-          @for (d of deaths(); track $index) {
-            <li class="death">
-              <p class="head">
-                <span class="time">{{ clock(d.at) }}</span>
-                <span class="who">{{ name(d.player) }}</span>
-                <span class="cause">{{ causes[d.cause] }}</span>
-              </p>
-              <p class="reason">{{ d.reason }}</p>
-              <p class="blame"><span class="label">To blame</span> {{ blameOf(d) }}</p>
-            </li>
+        <cdt-planner-spots
+          [players]="party()"
+          [spots]="spots()"
+          [edited]="edited()"
+          (picked)="setSpot($event)"
+          (restored)="resetSpots()"
+        />
+        @if (deaths().length) {
+          <p class="note">
+            As it was played, from the log: who died to what, why, and who is to blame. Deaths after a wipe was under
+            way are blamed like the one that started it.
+          </p>
+          @if (tally()) {
+            <p class="tally"><span class="label">Blamed</span> {{ tally() }}</p>
           }
-        </ol>
-      } @else {
-        <p class="note">Nobody died in this pull.</p>
+          <ol class="deaths">
+            @for (d of deaths(); track $index) {
+              <li class="death">
+                <p class="head">
+                  <span class="time">{{ clock(d.at) }}</span>
+                  <span class="who">{{ name(d.player) }}</span>
+                  <span class="cause">{{ causes[d.cause] }}</span>
+                </p>
+                <p class="reason">{{ d.reason }}</p>
+                <p class="blame"><span class="label">To blame</span> {{ blameOf(d) }}</p>
+                @if (guides().get(d); as guide) {
+                  <div class="guide">
+                    @if (guide.picture) {
+                      <img class="picture" [src]="pictureUrl(guide.picture)" [alt]="guide.mechanic" loading="lazy" />
+                    }
+                    <p>
+                      <span class="label">{{ guide.mechanic }}</span> {{ guide.about }}
+                    </p>
+                    @if (guide.spot) {
+                      <p><span class="label">Their spot</span> {{ guide.spot }}</p>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="note">Nobody died in this pull.</p>
+        }
       }
-    }
-  </div>
-</section>
+    </div>
+  </section>
+}

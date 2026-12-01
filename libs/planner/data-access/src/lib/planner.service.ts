@@ -25,11 +25,14 @@ import {
   type Observable,
 } from 'rxjs';
 import { SKIP_NOT_FOUND_REDIRECT } from '@everise/core/error-handler';
+import { HttpClient } from '@angular/common/http';
 import { ApiService } from '@everise/core/http-client';
+import type { WtfdigFight, WtfdigIndex } from './fight-strategy.model';
 
 @Service()
 export class PlannerService {
   private readonly api = inject(ApiService);
+  private readonly http = inject(HttpClient);
 
   // Whether the site has an FFLogs client, so the planner can be used.
   available() {
@@ -97,6 +100,17 @@ export class PlannerService {
         map(({ script }) => script),
         catchError(() => of(null)),
       );
+  }
+
+  // The fights wtfdig covers (assets/wtfdig, scripts/wtfdig-import.mjs):
+  // which FFLogs encounter is which; null when it can't be read.
+  strategyIndex() {
+    return this.http.get<WtfdigIndex>('assets/wtfdig/index.json').pipe(catchError(() => of(null)));
+  }
+
+  // One fight's strategies from wtfdig; null when it can't be read.
+  strategyFight(key: string) {
+    return this.http.get<WtfdigFight>(`assets/wtfdig/${encodeURIComponent(key)}.json`).pipe(catchError(() => of(null)));
   }
 
   // The jobs' actions, with their heals and mitigations.

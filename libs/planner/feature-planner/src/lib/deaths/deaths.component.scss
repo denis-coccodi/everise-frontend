@@ -71,3 +71,18 @@
 .blame {
   margin-top: 0.25rem;
 }
+
+// What the strategy says of the mechanic, with its picture.
+.guide {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: var(--border-width) solid var(--color-border-faint);
+}
+
+.picture {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
