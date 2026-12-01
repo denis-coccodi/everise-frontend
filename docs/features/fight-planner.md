@@ -58,3 +58,13 @@ The flow, in `pull-planner.ts`:
 - A Dark Knight under Living Dead survives once healed by their max HP in all before Walking Dead ends, as in the game (Undead Rebirth), whatever hits them meanwhile (`judged-hits.ts`); a hit that leaves them HP sets off no Walking Dead, so healing them back to full is enough. Judged by their HP when Walking Dead ended, 6 of the bench's 10 short hits were tanks the plan had healed out of it.
 - Every oGCD sits under a GCD in the rotation view.
 - Openers come from The Balance, or from Icy Veins when The Balance's guide is older.
+
+## Fight strategies (wtfdig)
+
+The deaths section will judge each death by the strategy the static plays, from [wtfdig](https://wtfdig.info) ([mczub/wtfdig](https://github.com/mczub/wtfdig), MIT licence; its author allows the use of its pictures with credit). `node scripts/wtfdig-import.mjs [commit]` brings them in:
+
+- It **reads** wtfdig's fight files (`src/routes/<patch>/<fight>/data.ts`) with the TypeScript parser and never runs them: only plain data is taken (text, numbers, lists, the file's own constants, the circles and boxes marking a spot on a picture, the arena diagrams as data, and the tables spread over the eight spots). Anything else is left out and listed.
+- `apps/everise/src/assets/wtfdig/<fight>.json`: each strategy's phases and mechanics, with every spot's guide text, picture and marked spot. `index.json` maps FFLogs encounters to fights (by hand: wtfdig names the duty, FFLogs the boss) and holds the wtfdig commit read. wtfdig's `LICENSE` sits next to them. The files are generated: Prettier leaves them as they are.
+- The pictures (about 140 MB) go to `tmp/wtfdig-pictures`, outside git, for R2.
+
+Only the fights wtfdig covers and the planner plans are kept: Dawntrail's Extremes and Savages it has (Cloud of Darkness (Chaotic) is an alliance raid).
