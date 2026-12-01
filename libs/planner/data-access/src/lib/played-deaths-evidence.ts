@@ -24,6 +24,11 @@ const PUNISHED_WITHIN_MS = 12_000;
 
 const VULNERABILITY = /vulnerability up/i;
 
+// The players dead at `at` (died before it, and not raised since).
+export function deadAt(timeline: PullTimeline, at: number): number[] {
+  return timeline.players.filter((p) => !aliveAt(timeline, p.id, at)).map((p) => p.id);
+}
+
 // Whether a player was alive at `at`: never died before it, or did or took
 // something after their last death (a raise brought them back).
 export function aliveAt(timeline: PullTimeline, player: number, at: number): boolean {

@@ -11,6 +11,7 @@ export { withLegalCasts } from './lib/plan-legal-casts';
 export type { ImpossibleCast, LegalityCast, LegalityRule, PlanLegality } from './lib/plan-legality.model';
 export { deathsText } from './lib/plan-deaths-text';
 export { playedDeaths } from './lib/played-deaths';
+export { deadAt } from './lib/played-deaths-evidence';
 export { snapshotAt } from './lib/played-deaths-snapshot';
 export { deathGuide } from './lib/fight-strategy';
 export { StrategiesStore } from './lib/strategies.store';

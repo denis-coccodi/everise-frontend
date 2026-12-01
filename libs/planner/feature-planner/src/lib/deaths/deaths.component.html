@@ -49,6 +49,9 @@
                 </p>
                 <p class="reason">{{ d.reason }}</p>
                 <p class="blame"><span class="label">To blame</span> {{ blameOf(d) }}</p>
+                @if (alreadyDead().get(d); as dead) {
+                  <p class="dead"><span class="label">Already dead</span> {{ dead }}</p>
+                }
                 @let guide = guides().get(d);
                 @let shot = snapshots().get(d);
                 @if (guide || shot) {
