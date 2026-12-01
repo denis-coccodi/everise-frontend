@@ -3,6 +3,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { wtfdigFight, wtfdigIndex } from './strategy-fixtures';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthStore } from '@everise/auth/data-access';
@@ -221,9 +222,16 @@ export async function renderPlanner(url = '/planner', { signedIn = true } = {}) 
   TestBed.tick();
   const page = fixture.nativeElement as HTMLElement;
   const query = () => TestBed.inject(Router).parseUrl(TestBed.inject(Router).url).queryParams;
-  // Lets the page answer what was flushed.
+  // Lets the page answer what was flushed. wtfdig's index, if the page asked
+  // and the test didn't answer, is answered as covering nothing: settling
+  // with it unanswered would wait for it.
   const settle = async () => {
-    TestBed.tick();
+    for (let step = 0; step < 3; step++) {
+      TestBed.tick();
+      for (const index of http.match('assets/wtfdig/index.json'))
+        index.flush({ source: '', commit: '', encounters: {} });
+      await new Promise((resolve) => setTimeout(resolve));
+    }
     await fixture.whenStable();
     fixture.detectChanges();
   };
@@ -235,12 +243,21 @@ export async function renderPlanner(url = '/planner', { signedIn = true } = {}) 
   return { fixture, harness, http, page, query, settle, navigated };
 }
 
-// The page with the report, the Savage kill (pull 3) and the catalog read.
-export async function renderPull(timeline = pullTimeline(), catalog = actionCatalog()) {
+// The page with the report, the Savage kill (pull 3) and the catalog read,
+// and wtfdig's strategies for its fight (Vamp Fatale, encounter 101), or
+// none (`covered` false: a fight wtfdig doesn't cover).
+export async function renderPull(timeline = pullTimeline(), catalog = actionCatalog(), covered = true) {
   const rendered = await renderPlanner(`/planner?report=${CODE}&pull=3`);
   rendered.http.expectOne(`/planner/reports/${CODE}`).flush(fightReport());
   rendered.http.expectOne(`/planner/reports/${CODE}/pulls/3`).flush(timeline);
   rendered.http.expectOne('/planner/catalog').flush(catalog);
+  // wtfdig's index, then the fight's strategies, each answered as soon as asked.
+  for (let step = 0; step < 6; step++) {
+    TestBed.tick();
+    for (const index of rendered.http.match('assets/wtfdig/index.json')) index.flush(wtfdigIndex(covered));
+    for (const fight of rendered.http.match('assets/wtfdig/m9s.json')) fight.flush(wtfdigFight());
+    await new Promise((resolve) => setTimeout(resolve));
+  }
   await rendered.settle();
   return rendered;
 }

@@ -1,23 +1,61 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DeathCause, PlannerStore, PlayedDeath, playedDeaths, pullClock } from '@everise/planner/data-access';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { API_URL } from '@everise/core/http-client';
+import { FieldComponent, InputComponent } from '@everise/ui/components';
+import {
+  DeathCause,
+  DeathGuide,
+  PlannerStore,
+  StrategiesStore,
+  deathGuide,
+  PlayedDeath,
+  Spot,
+  Spots,
+  autoSpots,
+  playedDeaths,
+  pullClock,
+} from '@everise/planner/data-access';
 import { readFold, saveFold } from '../fold-state';
+import { SpotsComponent } from '../spots/spots.component';
+import { readSpots, saveSpots } from './spots-state';
 
 // The pull's deaths as they were played, before any replanning: when each
-// player died, to what, why, and who is to blame. A section that folds away
-// under its heading, as the timeline and the HP chart do.
+// player died, to what, why, and who is to blame, with what the static's
+// strategy (from wtfdig) says of that mechanic for the player's spot, and its
+// picture. Only for fights wtfdig covers: without a strategy, blame is
+// guesswork. A section that folds away under its heading, as the timeline
+// and the HP chart do.
 @Component({
   selector: 'cdt-planner-deaths',
   templateUrl: './deaths.component.html',
   styleUrls: ['../fold.scss', './deaths.component.scss'],
+  imports: [FieldComponent, InputComponent, SpotsComponent],
+  providers: [StrategiesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeathsComponent {
   private readonly store = inject(PlannerStore);
+  protected readonly strategies = inject(StrategiesStore);
+  private readonly apiUrl = inject(API_URL);
   protected readonly open = signal(readFold(FOLD_KEY));
+
+  // Each player's spot: the log's, with the player's changes (kept by report).
+  private readonly edits = signal<Spots>({});
+  private readonly loaded = effect(() => this.edits.set(readSpots(this.store.code())));
+  private readonly logSpots = computed<Spots>(() =>
+    this.store.pull.hasValue() ? autoSpots(this.store.pull.value()) : {},
+  );
+  protected readonly spots = computed<Spots>(() => ({ ...this.logSpots(), ...this.edits() }));
+  protected readonly edited = computed(() => Object.keys(this.edits()).length > 0);
+  protected readonly party = computed(() =>
+    (this.store.pull.hasValue() ? this.store.pull.value().players : []).map((p) => ({
+      id: p.id,
+      name: this.name(p.id),
+    })),
+  );
 
   protected readonly deaths = computed<PlayedDeath[]>(() => {
     const { pull, catalog } = this.store;
-    return pull.hasValue() && catalog.hasValue() ? playedDeaths(pull.value(), catalog.value()) : [];
+    return pull.hasValue() && catalog.hasValue() ? playedDeaths(pull.value(), catalog.value(), this.spots()) : [];
   });
   private readonly names = computed(
     () =>
@@ -52,6 +90,33 @@ export class DeathsComponent {
   protected blameOf(death: PlayedDeath) {
     if (death.blame.length) return death.blame.map((p) => this.name(p)).join(', ');
     return death.cause === 'wipe' ? 'Nobody: the boss wasn’t killed in time' : 'Nobody the log can name';
+  }
+
+  // What the chosen strategy says of each death's mechanic, by the death.
+  protected readonly guides = computed(() => {
+    const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
+    const strategy = this.strategies.strategy();
+    const guides = new Map<PlayedDeath, DeathGuide>();
+    if (!fight || !strategy) return guides;
+    for (const d of this.deaths()) {
+      const guide = d.killedBy && deathGuide(fight, strategy, d.killedBy, this.spots()[d.player]);
+      if (guide) guides.set(d, guide);
+    }
+    return guides;
+  });
+
+  protected pictureUrl(path: string) {
+    return `${this.apiUrl}/planner/pictures/${path}`;
+  }
+
+  protected setSpot({ player, spot }: { player: number; spot: Spot }) {
+    this.edits.update((e) => ({ ...e, [player]: spot }));
+    saveSpots(this.store.code(), this.edits());
+  }
+
+  protected resetSpots() {
+    this.edits.set({});
+    saveSpots(this.store.code(), {});
   }
 
   protected toggle() {

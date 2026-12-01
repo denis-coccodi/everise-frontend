@@ -10,7 +10,8 @@ import {
   vulnerabilityBefore,
 } from './played-deaths-evidence';
 import { mechanicLabel } from './played-deaths-label';
-import type { PlayedDeath } from './played-deaths.model';
+import { autoSpots, groupsByPosition, lightParty } from './played-deaths-spots';
+import type { PlayedDeath, Spots } from './played-deaths.model';
 import { pullClock } from './pull-time';
 
 // A death this soon after a hit is the hit's (as `mechanicsOf` has it).
@@ -30,7 +31,11 @@ const LOW_HP = 0.6;
 // it happened and who is to blame, in order. Read from the pull's own log
 // (and the pulls loaded to complete it, to know what an attack usually
 // does); never from a plan.
-export function playedDeaths(timeline: ReferencedTimeline, catalog: ActionCatalog): PlayedDeath[] {
+export function playedDeaths(
+  timeline: ReferencedTimeline,
+  catalog: ActionCatalog,
+  spots: Spots = autoSpots(timeline),
+): PlayedDeath[] {
   const played: ReferencedTimeline = { ...timeline, completion: undefined };
   const mechanics = mechanicsOf(played);
   const actionName = new Map(played.actions.map((a) => [a.id, a.name]));
@@ -116,17 +121,43 @@ export function playedDeaths(timeline: ReferencedTimeline, catalog: ActionCatalo
     }
 
     // A hit the party shares, with players missing: the ones in it took more.
-    const targets = new Set(
-      played.damage
-        .filter((h) => !h.tick && actionName.get(h.action) === name && Math.abs(h.at - hit.at) <= SAME_USE_MS)
-        .map((h) => h.target),
+    const useHits = played.damage.filter(
+      (h) => !h.tick && actionName.get(h.action) === name && Math.abs(h.at - hit.at) <= SAME_USE_MS,
     );
+    const targets = new Set(useHits.map((h) => h.target));
     const alive = aliveIds(hit.at - SAME_USE_MS);
     const usualUse = usualTargets(played, name, hit.at);
     const usual = usualUse?.count ?? 0;
     const grew = !!usualUse && unmitigated(hit) >= SHARED_GROWTH * usualUse.damage;
     if (usual >= 2 && grew && targets.size < Math.min(usual, alive.length)) {
       if (usual >= alive.length) {
+        // Each light party in its own stack (where they stood tells them
+        // apart): the members of the light party of the stack that was
+        // short, who weren't in it, are to blame.
+        const stacks = groupsByPosition(useHits).filter((g) => g.some((p) => alive.includes(p)));
+        const mine = stacks.length >= 2 ? stacks.find((g) => g.includes(player)) : undefined;
+        if (mine) {
+          const partyOf = (id: number) => (spots[id] ? lightParty(spots[id]) : null);
+          const ones = mine.filter((id) => partyOf(id) === 1).length;
+          const twos = mine.filter((id) => partyOf(id) === 2).length;
+          const party = ones === twos ? (partyOf(player) ?? 1) : ones > twos ? 1 : 2;
+          const away = alive.filter((id) => partyOf(id) === party && !mine.includes(id));
+          if (away.length) {
+            const inOther = away.filter((id) => stacks.some((g) => g !== mine && g.includes(id)));
+            const inNone = away.filter((id) => !inOther.includes(id));
+            const intruders = mine.filter((id) => partyOf(id) !== null && partyOf(id) !== party);
+            const where = [
+              inOther.length ? `${list(inOther)} stood in the other stack` : '',
+              inNone.length ? `${list(inNone)} ${inNone.length === 1 ? 'was' : 'were'} in neither` : '',
+            ].filter(Boolean);
+            return {
+              ...base,
+              cause: 'missedShare',
+              blame: away,
+              reason: `${attack} is taken by each light party in its own stack. ${who(player)}'s stack (light party ${party}) was missing ${list(away)} (${where.join('; ')}), so the ${mine.length} in it took more.${intruders.length ? ` ${list(intruders)} stood in it from the other light party.` : ''}`,
+            };
+          }
+        }
         const missing = alive.filter((p) => !targets.has(p));
         return {
           ...base,

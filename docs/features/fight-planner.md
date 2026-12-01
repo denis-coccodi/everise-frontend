@@ -61,7 +61,7 @@ The flow, in `pull-planner.ts`:
 
 ## Fight strategies (wtfdig)
 
-The deaths section will judge each death by the strategy the static plays, from [wtfdig](https://wtfdig.info) ([mczub/wtfdig](https://github.com/mczub/wtfdig), MIT licence; its author allows the use of its pictures with credit). `node scripts/wtfdig-import.mjs [commit]` brings them in:
+The deaths section shows only for the fights wtfdig covers (`StrategiesStore`: `assets/wtfdig/index.json` by the pull's FFLogs encounter), with a strategy dropdown (kept by fight in the browser), and next to each death the mechanic's picture and what the strategy says for the player's spot (`deathGuide`: matched by the attack's name). The deaths section will judge each death by the strategy the static plays, from [wtfdig](https://wtfdig.info) ([mczub/wtfdig](https://github.com/mczub/wtfdig), MIT licence; its author allows the use of its pictures with credit). `node scripts/wtfdig-import.mjs [commit]` brings them in:
 
 - It **reads** wtfdig's fight files (`src/routes/<patch>/<fight>/data.ts`) with the TypeScript parser and never runs them: only plain data is taken (text, numbers, lists, the file's own constants, the circles and boxes marking a spot on a picture, the arena diagrams as data, and the tables spread over the eight spots). Anything else is left out and listed.
 - `apps/everise/src/assets/wtfdig/<fight>.json`: each strategy's phases and mechanics, with every spot's guide text, picture and marked spot. `index.json` maps FFLogs encounters to fights (by hand: wtfdig names the duty, FFLogs the boss) and holds the wtfdig commit read. wtfdig's `LICENSE` sits next to them. The files are generated: Prettier leaves them as they are.

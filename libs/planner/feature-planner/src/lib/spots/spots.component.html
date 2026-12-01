@@ -1,0 +1,23 @@
+<fieldset class="spots">
+  <legend class="legend">Spots in the party</legend>
+  <p class="hint">
+    From the log; change any that's wrong. Stacks are judged by light party: MT, H1, M1, R1 and OT, H2, M2, R2.
+  </p>
+  <div class="grid">
+    @for (p of players(); track p.id) {
+      <cdt-field [label]="p.name" [for]="'planner-spot-' + p.id">
+        <select #spot cdtInput="sm" [id]="'planner-spot-' + p.id" (change)="pick(p.id, spot.value)">
+          @for (option of options; track option) {
+            <option [value]="option" [selected]="spots()[p.id] === option">{{ option }}</option>
+          }
+        </select>
+      </cdt-field>
+    }
+  </div>
+  <cdt-message tone="warning">{{ shared() }}</cdt-message>
+  @if (edited()) {
+    <button type="button" class="reset" cdtButton="outline-secondary" size="sm" (click)="restored.emit()">
+      Use the spots from the log
+    </button>
+  }
+</fieldset>

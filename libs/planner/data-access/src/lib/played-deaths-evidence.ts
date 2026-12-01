@@ -87,6 +87,8 @@ export function usualPartners(
     const idOf = (id: number) => nameOf.get(t.players.find((p) => p.id === id)?.name ?? '');
     for (const use of usesOf(t, (hit) => names.get(hit.action) === attack)) {
       if (t === timeline && Math.abs(use.at - except) <= SAME_USE_MS) continue;
+      // Only uses that went right: a habit of getting it wrong isn't "usual".
+      if (killedBy(t, use.hits)) continue;
       const ids = new Set(use.hits.map((h) => idOf(h.target)).filter((id): id is number => id !== undefined));
       if (!players.some((p) => ids.has(p))) continue;
       shared++;
@@ -125,7 +127,8 @@ export function missedBefore(
   for (const name of [...new Set(before)].reverse()) {
     const sets = setsOf(timeline, name);
     const last = sets.filter((s) => s.at < at).at(-1);
-    const others = sets.filter((s) => s !== last);
+    // Only sets that went right: a habit of getting it wrong isn't "usual".
+    const others = sets.filter((s) => s !== last && !killedBy(timeline, s.hits));
     if (!last || others.length < 2) continue;
     const tally = new Map<number, number>();
     for (const s of others) for (const p of s.players) tally.set(p, (tally.get(p) ?? 0) + 1);
@@ -141,9 +144,9 @@ export function missedBefore(
 
 // The sets of an attack in the pull: its hits with less than `SET_GAP_MS`
 // between one and the next, and who each hit.
-function setsOf(timeline: PullTimeline, attack: string): { at: number; players: Set<number> }[] {
+function setsOf(timeline: PullTimeline, attack: string): { at: number; players: Set<number>; hits: TimelineHit[] }[] {
   const names = new Map(timeline.actions.map((a) => [a.id, a.name]));
-  const sets: { at: number; end: number; players: Set<number> }[] = [];
+  const sets: { at: number; end: number; players: Set<number>; hits: TimelineHit[] }[] = [];
   for (const hit of timeline.damage
     .filter((h) => !h.tick && names.get(h.action) === attack)
     .sort((a, b) => a.at - b.at)) {
@@ -151,9 +154,15 @@ function setsOf(timeline: PullTimeline, attack: string): { at: number; players: 
     if (set && hit.at - set.end < SET_GAP_MS) {
       set.end = hit.at;
       set.players.add(hit.target);
-    } else sets.push({ at: hit.at, end: hit.at, players: new Set([hit.target]) });
+      set.hits.push(hit);
+    } else sets.push({ at: hit.at, end: hit.at, players: new Set([hit.target]), hits: [hit] });
   }
   return sets;
+}
+
+// Whether someone died to these hits (within 3 s of theirs).
+function killedBy(t: PullTimeline, hits: TimelineHit[]): boolean {
+  return t.deaths.some((d) => hits.some((h) => h.target === d.player && d.at >= h.at && d.at - h.at <= 3_000));
 }
 
 export function unmitigated(hit: TimelineHit): number {

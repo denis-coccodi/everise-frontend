@@ -1,0 +1,67 @@
+// A fight's strategies from wtfdig (https://wtfdig.info, MIT), as
+// scripts/wtfdig-import.mjs writes them to assets/wtfdig: wtfdig's own
+// shapes, kept as it has them (a text or picture can be one, or one per
+// variant of the strategy).
+
+// Text or a picture path: one, or one per variant ("hector", "toxic"...).
+export type ByVariant = string | Record<string, string>;
+// A picture: one, one per variant, or a default with alternatives.
+export type StrategyPicture = ByVariant | { default: string; alt?: Record<string, string> };
+
+// What one spot (a role in a light party) does for a mechanic.
+export interface SpotStrategy {
+  role?: 'Tank' | 'Healer' | 'Melee' | 'Ranged';
+  party?: number;
+  description?: ByVariant;
+  imageUrl?: StrategyPicture;
+}
+
+export interface MechanicStrategy {
+  mechanic: string;
+  description?: ByVariant;
+  action?: ByVariant;
+  notes?: ByVariant;
+  imageUrl?: StrategyPicture;
+  strats?: SpotStrategy[];
+}
+
+export interface PhaseStrategy {
+  phaseName: string;
+  description?: ByVariant;
+  imageUrl?: StrategyPicture;
+  // The mechanics, or several sets of them by a choice within the strategy.
+  mechs?: MechanicStrategy[] | Record<string, MechanicStrategy[]>;
+}
+
+export interface FightStrategy {
+  stratName: string;
+  description: ByVariant;
+  stratUrl: ByVariant;
+  strats: PhaseStrategy[];
+}
+
+// A fight wtfdig covers: its key ("ex8"), the duty's name and its strategies.
+export interface WtfdigFight {
+  key: string;
+  patch: string;
+  title: string;
+  strategies: FightStrategy[];
+}
+
+// assets/wtfdig/index.json: the fight for each FFLogs encounter, and the
+// wtfdig commit the data was read at.
+export interface WtfdigIndex {
+  source: string;
+  commit: string;
+  encounters: Record<string, string>;
+}
+
+// What the strategy says about a death's mechanic, for the player's spot.
+export interface DeathGuide {
+  mechanic: string;
+  // What the mechanic does, and what their spot does in it.
+  about: string;
+  spot: string;
+  // The picture's path under the backend's /planner/pictures (from R2), if any.
+  picture: string | null;
+}

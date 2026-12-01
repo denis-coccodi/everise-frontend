@@ -19,7 +19,7 @@ describe('PlannerComponent', () => {
   });
 
   it.each([true, false])(
-    "thanks FFLogs, XIVAPI and cactbot's authors, with its license, for everyone (signed in: %s)",
+    "thanks FFLogs, XIVAPI, cactbot's and wtfdig's authors, with their licenses, for everyone (signed in: %s)",
     async (signedIn) => {
       const { page } = await renderPlanner('/planner', { signedIn });
 
@@ -29,6 +29,8 @@ describe('PlannerComponent', () => {
         'https://v2.xivapi.com',
         'https://github.com/OverlayPlugin/cactbot',
         'https://github.com/OverlayPlugin/cactbot/blob/main/LICENSE',
+        'https://wtfdig.info',
+        'https://github.com/mczub/wtfdig/blob/main/LICENSE',
       ]);
       // What is read from it, and what isn't.
       expect(credits?.textContent).toContain('Nothing reads from or runs in the game.');

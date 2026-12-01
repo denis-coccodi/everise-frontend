@@ -1,0 +1,41 @@
+// The party's spots, above the deaths. Uses the theme's role tokens only
+// (libs/ui/components/src/theme).
+@use '../../../../../ui/components/src/theme/breakpoints' as bp;
+
+:host {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.spots {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  color: var(--color-label);
+  font-size: 0.75rem;
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.hint {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--color-contrast-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+
+  @include bp.up(md) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.reset {
+  margin-top: 0.5rem;
+}
