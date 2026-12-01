@@ -15,6 +15,7 @@ import {
   autoSpots,
   clockSpots,
   clockVotes,
+  deadAt,
   playedDeaths,
   pullClock,
 } from '@everise/planner/data-access';
@@ -125,6 +126,23 @@ export class DeathsComponent {
       if (shot?.players.length) shots.set(d, shot);
     }
     return shots;
+  });
+
+  // Who was already dead when each player died: their name and spot.
+  protected readonly alreadyDead = computed(() => {
+    const dead = new Map<PlayedDeath, string>();
+    if (!this.store.pull.hasValue()) return dead;
+    const pull = this.store.pull.value();
+    for (const d of this.deaths()) {
+      const before = deadAt(pull, d.at).filter((id) => id !== d.player);
+      const named = before.map((id) => {
+        const p = pull.players.find((x) => x.id === id);
+        const spot = this.spots()[id];
+        return `${p?.name ?? 'someone'}${spot ? ` (${spot})` : ''}`;
+      });
+      if (named.length) dead.set(d, named.join(', '));
+    }
+    return dead;
   });
 
   protected pictureUrl(path: string) {

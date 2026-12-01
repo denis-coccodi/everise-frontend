@@ -23,6 +23,21 @@ describe('DeathsComponent', () => {
     expect(deaths[0].querySelector('.blame')?.textContent).toContain('To blame');
   });
 
+  it('names who was already dead when a player died, with their spot', async () => {
+    const timeline = pullTimeline();
+    // The tank dies at 1:40, never raised; the scholar at 3:20.
+    const { page } = await renderPull({
+      ...timeline,
+      deaths: [{ at: 100_000, player: 1, action: null, source: null }, ...timeline.deaths],
+    });
+    const deaths = [...page.querySelectorAll('#planner-deaths .death')];
+
+    expect(deaths[0].querySelector('.dead')).toBeNull();
+    expect(deaths[1].querySelector('.dead')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Already dead Tank Main (MT)',
+    );
+  });
+
   it('says when nobody died', async () => {
     const { page } = await renderPull({ ...pullTimeline(), deaths: [] });
     expect(page.querySelector('#planner-deaths-heading button')?.textContent?.trim()).toBe('Deaths in this pull (0)');
