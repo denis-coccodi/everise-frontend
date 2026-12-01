@@ -481,7 +481,7 @@ describe('playedDeaths', () => {
     });
   });
 
-  it('judges a fall out of the arena by the hit that knocked them out, seconds later', () => {
+  it('judges a fall out of the arena by the hit of a known knockback, seconds later', () => {
     const base = timeline();
     // Towers for two (5 with 6), until 6 skips one: 5 takes it alone, lives,
     // and dies 4 s later with no attacker in the log (knocked off).
@@ -490,11 +490,14 @@ describe('playedDeaths', () => {
       hit(at, 6, PUDDLE, { unmitigated: 50_000 }),
     ]);
     const alone = hit(70_000, 5, PUDDLE, { unmitigated: 100_000, amount: 100_000, hp: 50_000 });
-    const [death] = deathsOf({
+    const fell = {
       ...base,
       damage: [...base.damage, ...towers, alone],
       deaths: [{ at: 74_000, player: 5, action: null, source: null }],
-    });
+    };
+    // Not known to push (another fight): no fall assumed, the death unexplained.
+    expect(deathsOf(fell)[0]).toMatchObject({ cause: 'unknown', blame: [] });
+    const [death] = playedDeaths(fell, actionCatalog(), undefined, undefined, ['Puddle']);
     expect([death.cause, death.blame]).toEqual(['missedShare', [6]]);
     expect(death.reason).toContain(
       'They survived the hit itself (25% HP left) and died 4.0 s later with no attacker in the log: knocked or fallen out of the arena.',

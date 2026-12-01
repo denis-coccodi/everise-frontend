@@ -4,6 +4,7 @@ import { FieldComponent, InputComponent } from '@everise/ui/components';
 import {
   DeathCause,
   DeathGuide,
+  KNOCKBACKS,
   PlannerStore,
   StrategiesStore,
   deathGuide,
@@ -70,7 +71,8 @@ export class DeathsComponent {
     const strategy = this.strategies.strategy();
     const partnersOf =
       fight && strategy ? (attack: string, spot: Spot) => strategyPartners(fight, strategy, attack, spot) : undefined;
-    return playedDeaths(pull.value(), catalog.value(), this.spots(), partnersOf);
+    const knockbacks = (fight && KNOCKBACKS[fight.key]) || [];
+    return playedDeaths(pull.value(), catalog.value(), this.spots(), partnersOf, knockbacks);
   });
   private readonly names = computed(
     () =>
