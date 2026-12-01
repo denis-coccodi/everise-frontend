@@ -1,0 +1,17 @@
+<svg class="map" role="img" [attr.viewBox]="viewBox()" [attr.aria-label]="label()" preserveAspectRatio="xMidYMid meet">
+  @let r = radius();
+  @let box = area();
+  <rect class="arena" [attr.x]="box.x" [attr.y]="box.y" [attr.width]="box.side" [attr.height]="box.side" />
+  @for (p of snapshot().players; track p.id) {
+    <circle [class]="p.id === died() ? 'dot died' : 'dot'" [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="r" />
+  }
+  @for (l of labels(); track $index) {
+    <text class="spot" [attr.x]="l.x" [attr.y]="l.y" [attr.font-size]="r * 1.5" text-anchor="middle">{{ l.text }}</text>
+  }
+</svg>
+<p class="caption">
+  As the log has it, at {{ time() }}.
+  @if (unplaced()) {
+    No position then for {{ unplaced() }}.
+  }
+</p>

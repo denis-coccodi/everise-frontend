@@ -88,6 +88,23 @@ describe('DeathsComponent', () => {
     expect(localStorage.getItem('planner.strategy.m9s')).toBe('toxic');
   });
 
+  it('draws where everyone stood when they died, from the log, beside the strategy', async () => {
+    const timeline = pullTimeline();
+    // Every hit with where they stood: only the scholar was hit near 3:20, when they died.
+    const placed = {
+      ...timeline,
+      damage: timeline.damage.map((h, i) => ({ ...h, position: { x: 95 + i * 5, y: 100 } })),
+    };
+    const { page } = await renderPull(placed);
+    const map = page.querySelector('#planner-deaths .compare cdt-planner-death-snapshot svg');
+
+    // The tank took no hit near then: named as without a position.
+    expect(map?.getAttribute('aria-label')).toBe(
+      'Where everyone stood at 3:20, from the log: 1 player placed. No position then for MT.',
+    );
+    expect(map?.querySelector('circle.died')).not.toBeNull();
+  });
+
   it("isn't shown for a fight wtfdig doesn't cover: blame needs a strategy", async () => {
     const { page } = await renderPull(undefined, undefined, false);
 
