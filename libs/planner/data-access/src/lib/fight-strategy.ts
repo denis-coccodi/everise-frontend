@@ -131,7 +131,10 @@ const strategyOf = (fight: WtfdigFight, name: string) =>
 function entryFor(fight: WtfdigFight, strategy: FightStrategy, attack: string, use?: number): Entry | null {
   const entries = entriesOf(strategy);
   const aliases = (STRATEGY_ALIASES[fight.key] ?? []).filter(
-    (a) => a.attacks.includes(attack) && (!a.uses || (use !== undefined && a.uses.includes(use))),
+    (a) =>
+      a.attacks.includes(attack) &&
+      (!a.uses || (use !== undefined && a.uses.includes(use))) &&
+      (!a.encounters || (fight.encounter !== undefined && a.encounters.includes(fight.encounter))),
   );
   for (const alias of aliases) {
     for (const target of [alias.mechanic].flat()) {

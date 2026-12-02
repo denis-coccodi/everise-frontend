@@ -49,6 +49,9 @@ export interface WtfdigFight {
   patch: string;
   title: string;
   strategies: FightStrategy[];
+  // The FFLogs encounter of the pull it was read for (StrategiesStore sets
+  // it; wtfdig's file doesn't have it).
+  encounter?: number;
 }
 
 // assets/wtfdig/index.json: the fight for each FFLogs encounter, and the
@@ -76,4 +79,7 @@ export interface StrategyAlias {
   attacks: string[];
   mechanic: string | string[];
   uses?: number[];
+  // The FFLogs encounters it holds for, where one wtfdig fight covers several
+  // (M12S's two halves) and an attack comes in more than one.
+  encounters?: number[];
 }

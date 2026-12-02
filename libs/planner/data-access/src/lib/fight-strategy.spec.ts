@@ -70,6 +70,29 @@ describe('deathGuide', () => {
     expect(deathGuide(pops, 'hector', 'Big Burst', 'R1')?.mechanic).toBe('Orb Pops');
   });
 
+  it("takes an alias only in its encounter, where the fight has several (M12S's halves)", () => {
+    const m12s: WtfdigFight = {
+      ...fight,
+      key: 'm12s',
+      strategies: [
+        {
+          ...fight.strategies[0],
+          strats: [
+            { phaseName: 'Grotesquerie: Act 2 (Glooper)', mechs: [{ mechanic: 'Debuffs', description: 'Towers' }] },
+            {
+              phaseName: 'Idyllic Dream - Platforms and Towers II',
+              mechs: [{ mechanic: 'Elements', description: 'Tower elements' }],
+            },
+          ],
+        },
+      ],
+    };
+    const guide = (encounter?: number) => deathGuide({ ...m12s, encounter }, 'hector', 'Unmitigated Explosion', 'MT');
+    expect(guide(104)?.mechanic).toBe('Debuffs');
+    expect(guide(105)?.mechanic).toBe('Elements');
+    expect(guide()).toBeNull();
+  });
+
   it("gives nothing for an attack the strategy doesn't name: no guess", () => {
     expect(deathGuide(fight, 'hector', 'Big Burst', 'MT')).toBeNull();
   });
