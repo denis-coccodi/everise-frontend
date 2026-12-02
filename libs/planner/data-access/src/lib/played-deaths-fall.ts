@@ -46,6 +46,24 @@ export function fallAfter(
   return { hit, afterMs: death.at - hit.at, left: hit.hp / maxHp };
 }
 
+// A death judged by the hit that knocked them out (fallAfter): its reason
+// says so.
+export function withFall(
+  death: PlayedDeath,
+  timeline: ReferencedTimeline,
+  logged: TimelineDeath,
+  knockbacks: readonly string[],
+): PlayedDeath {
+  const fall = death.cause !== 'unknown' && fallAfter(timeline, logged, knockbacks);
+  if (!fall) return death;
+  const left = Math.round(fall.left * 100);
+  const after = (fall.afterMs / 1000).toFixed(1);
+  return {
+    ...death,
+    reason: `${death.reason} They survived the hit itself (${left}% HP left) and died ${after} s later with no attacker in the log: knocked or fallen out of the arena.`,
+  };
+}
+
 // A death with no hit to explain it: the environment's, or unknown, naming
 // the last mechanic that hit them if there was one shortly before.
 export function noHitDeath(timeline: ReferencedTimeline, death: TimelineDeath): PlayedDeath {

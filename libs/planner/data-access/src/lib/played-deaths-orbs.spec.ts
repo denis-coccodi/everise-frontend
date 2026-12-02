@@ -80,11 +80,16 @@ describe('orbPops', () => {
     expect(orbPops(pull(), 97_000, spots, ORB_RULES['ex8'])).toEqual({
       set: 'yellow',
       off: [{ id: 8, popped: 2, want: 3 }],
+      want: { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3 },
     });
   });
 
   it('judges the blue set on its own: everyone at their own orb', () => {
-    expect(orbPops(pull(), 102_000, spots, ORB_RULES['ex8'])).toEqual({ set: 'blue', off: [] });
+    expect(orbPops(pull(), 102_000, spots, ORB_RULES['ex8'])).toEqual({
+      set: 'blue',
+      off: [],
+      want: { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3 },
+    });
   });
 
   it("judges nothing when a set isn't whole (an orb left unpopped)", () => {

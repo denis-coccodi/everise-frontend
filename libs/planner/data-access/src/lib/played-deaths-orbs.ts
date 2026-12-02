@@ -77,15 +77,17 @@ export function orbPops(timeline: PullTimeline, at: number, spots: Spots, rule: 
 
   const dead = new Set(deadAt(timeline, start));
   const off: OrbPops['off'] = [];
+  const wants: OrbPops['want'] = {};
   for (const p of timeline.players) {
     const spot = spots[p.id];
     if (!spot || dead.has(p.id)) continue;
     const role = ROLE[spot];
     const want = role === 'Tank' ? 0 : rule.order.indexOf(role) + 1;
     const got = popped.get(p.id) ?? null;
+    if (want >= 0) wants[p.id] = want;
     if (want >= 0 && got !== want) off.push({ id: p.id, popped: got, want });
   }
   // The set's colour: its place in its round.
   const place = sets.slice(0, index).filter((s) => s.round === sets[index].round).length;
-  return { set: rule.sets[place] ?? null, off };
+  return { set: rule.sets[place] ?? null, off, want: wants };
 }

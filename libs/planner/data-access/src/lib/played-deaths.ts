@@ -1,7 +1,8 @@
 import type { ActionCatalog, TimelineDeath } from '@everise/core/api-types';
 import { mechanicsOf, type ReferencedTimeline } from '@everise/planner/scheduler';
 import { actingDamage, debuffFrom } from './played-deaths-debuff';
-import { fallAfter, noHitDeath } from './played-deaths-fall';
+import { fallAfter, noHitDeath, withFall } from './played-deaths-fall';
+import { blameByPlacing } from './played-deaths-placing';
 import {
   aliveAt,
   killingHit,
@@ -18,7 +19,7 @@ import { partnersAway, shortStack } from './played-deaths-shares';
 import { autoSpots } from './played-deaths-spots';
 import { lowHpDeath } from './played-deaths-low';
 import { strayHit } from './played-deaths-stray';
-import type { PlayedDeath, Spot, Spots } from './played-deaths.model';
+import type { DeathMap, PlayedDeath, Spot, Spots } from './played-deaths.model';
 import { pullClock } from './pull-time';
 
 // A death this soon after a hit is the hit's (as `mechanicsOf` has it).
@@ -50,6 +51,8 @@ export function playedDeaths(
   partnersOf?: (attack: string, spot: Spot) => Spot[] | null,
   // The fight's attacks known to push players out (KNOCKBACKS).
   knockbacks: readonly string[] = [],
+  // Each death's map with who was out of position then (deathMap).
+  placingOf?: (death: PlayedDeath) => DeathMap | null,
 ): PlayedDeath[] {
   const played: ReferencedTimeline = { ...timeline, completion: undefined };
   const mechanics = mechanicsOf(played);
@@ -319,11 +322,8 @@ export function playedDeaths(
   // way: blamed like the death that started that string.
   const results: PlayedDeath[] = [];
   for (const death of [...played.deaths].sort((a, b) => a.at - b.at)) {
-    const own = explain(death);
-    const fall = own.cause !== 'unknown' && fallAfter(played, death, knockbacks);
-    if (fall) {
-      own.reason += ` They survived the hit itself (${Math.round(fall.left * 100)}% HP left) and died ${(fall.afterMs / 1000).toFixed(1)} s later with no attacker in the log: knocked or fallen out of the arena.`;
-    }
+    const explained = explain(death);
+    const own = withFall(blameByPlacing(explained, placingOf?.(explained), spots, who), played, death, knockbacks);
     // Alone because the partner died before: blamed as the partner's death.
     if (own.inheritsFrom !== undefined) {
       const earlier = results.filter((r) => r.player === own.inheritsFrom).at(-1);

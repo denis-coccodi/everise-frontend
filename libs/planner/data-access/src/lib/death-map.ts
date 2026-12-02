@@ -2,11 +2,21 @@ import type { PullTimeline } from '@everise/core/api-types';
 import { NEW_NORTH } from './fight-north';
 import { ORB_RULES } from './fight-orbs';
 import { orbPops } from './played-deaths-orbs';
-import { spotDirections } from './fight-strategy';
+import { deathGuide, spotDirections } from './fight-strategy';
 import type { WtfdigFight } from './fight-strategy.model';
 import { outOfPosition } from './played-deaths-position';
 import { snapshotAt } from './played-deaths-snapshot';
 import type { DeathMap, OrbPops, PlayedDeath, Spots } from './played-deaths.model';
+
+// The strategy's mechanic a death belongs to: its attack's, else (a
+// debuff's damage) the mechanic that put the debuff on.
+export function mechanicOf(fight: WtfdigFight, strategy: string, death: PlayedDeath, spots: Spots): string | null {
+  const spot = spots[death.player];
+  const guide =
+    (death.killedBy && deathGuide(fight, strategy, death.killedBy, spot)) ||
+    (death.debuffFrom && deathGuide(fight, strategy, death.debuffFrom, spot));
+  return guide ? guide.mechanic : null;
+}
 
 // A death's map (snapshotAt: where everyone stood when its hit landed, turned
 // to its mechanic's new north where the fight has one, NEW_NORTH) and who

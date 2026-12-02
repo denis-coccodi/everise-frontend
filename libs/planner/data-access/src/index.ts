@@ -14,7 +14,7 @@ export { playedDeaths } from './lib/played-deaths';
 export { deadAt } from './lib/played-deaths-evidence';
 export { snapshotAt } from './lib/played-deaths-snapshot';
 export { deathGuide, strategyPartners } from './lib/fight-strategy';
-export { deathMap, placingText } from './lib/death-map';
+export { deathMap, mechanicOf, placingText } from './lib/death-map';
 export { KNOCKBACKS } from './lib/fight-knockbacks';
 export { NEW_NORTH } from './lib/fight-north';
 export { StrategiesStore } from './lib/strategies.store';
