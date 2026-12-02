@@ -16,7 +16,12 @@
     }
   }
   @for (p of snapshot().players; track p.id) {
-    <circle [class]="p.id === died() ? 'dot died' : 'dot'" [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="r" />
+    <circle
+      [class]="(p.id === died() ? 'dot died' : 'dot') + (off().includes(p.id) ? ' off' : '')"
+      [attr.cx]="p.x"
+      [attr.cy]="p.y"
+      [attr.r]="r"
+    />
   }
   @for (l of labels(); track $index) {
     <text class="spot" [attr.x]="l.x" [attr.y]="l.y" [attr.font-size]="r * 1.5" text-anchor="middle">{{ l.text }}</text>

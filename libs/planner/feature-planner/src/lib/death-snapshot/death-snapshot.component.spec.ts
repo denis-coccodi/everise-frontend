@@ -81,6 +81,17 @@ describe('DeathSnapshotComponent', () => {
     );
   });
 
+  it('rings the players not where the strategy puts their spot', () => {
+    const fixture = TestBed.createComponent(DeathSnapshotComponent);
+    fixture.componentRef.setInput('snapshot', shot());
+    fixture.componentRef.setInput('spots', { 1: 'MT', 2: 'H2' });
+    fixture.componentRef.setInput('died', 2);
+    fixture.componentRef.setInput('off', [1]);
+    fixture.detectChanges();
+    const dots = [...(fixture.nativeElement as HTMLElement).querySelectorAll('circle.dot')];
+    expect(dots.map((d) => d.classList.contains('off'))).toEqual([true, false]);
+  });
+
   it('is named for screen readers, with when it shows', () => {
     const page = render(shot());
     expect(page.querySelector('svg')?.getAttribute('aria-label')).toBe(

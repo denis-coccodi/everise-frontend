@@ -14,13 +14,22 @@ export { playedDeaths } from './lib/played-deaths';
 export { deadAt } from './lib/played-deaths-evidence';
 export { snapshotAt } from './lib/played-deaths-snapshot';
 export { deathGuide, strategyPartners } from './lib/fight-strategy';
+export { deathMap, placingText } from './lib/death-map';
 export { KNOCKBACKS } from './lib/fight-knockbacks';
 export { NEW_NORTH } from './lib/fight-north';
 export { StrategiesStore } from './lib/strategies.store';
 export type { DeathGuide, WtfdigFight, WtfdigIndex } from './lib/fight-strategy.model';
 export { SPOTS, autoSpots, lightParty } from './lib/played-deaths-spots';
 export { clockSpots, clockVotes } from './lib/played-deaths-clock';
-export type { DeathCause, PlayedDeath, PullSnapshot, Spot, Spots } from './lib/played-deaths.model';
+export type {
+  DeathCause,
+  DeathMap,
+  OutOfPosition,
+  PlayedDeath,
+  PullSnapshot,
+  Spot,
+  Spots,
+} from './lib/played-deaths.model';
 export { hpCurves, lowest, lowestPerBucket, shareAt } from './lib/hp-curves';
 export type { HpCurve, HpMark, HpPoint } from './lib/hp-curves.model';
 export { PlanStore } from './lib/plan.store';

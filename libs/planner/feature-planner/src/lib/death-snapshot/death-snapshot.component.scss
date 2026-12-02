@@ -48,6 +48,13 @@
   font-family: var(--font-body);
 }
 
+// A player not where the strategy puts their spot.
+.off {
+  stroke: var(--color-danger);
+  stroke-width: 0.6;
+  stroke-dasharray: 0.8 0.5;
+}
+
 // The player who died.
 .died {
   fill: var(--color-danger);
