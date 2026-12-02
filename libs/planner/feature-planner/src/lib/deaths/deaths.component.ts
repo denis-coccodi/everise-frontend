@@ -120,7 +120,8 @@ export class DeathsComponent {
 
   protected blameOf(death: PlayedDeath) {
     if (death.blame.length) return death.blame.map((p) => this.name(p)).join(', ');
-    return death.cause === 'wipe' ? 'Nobody: the boss wasn’t killed in time' : 'Nobody the log can name';
+    if (death.cause === 'wipe') return 'Nobody: the boss wasn’t killed in time';
+    return death.cause === 'reset' ? 'Nobody: the pull was already lost' : 'Nobody the log can name';
   }
 
   // What the chosen strategy says of each death's mechanic, by the death.

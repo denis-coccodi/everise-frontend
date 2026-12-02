@@ -580,6 +580,30 @@ describe('playedDeaths', () => {
     );
   });
 
+  it('reads the deaths with no attacker that end a lost pull as players leaving to restart it, blaming nobody', () => {
+    // The pull ends at 2:00: 5 dies alone at 1:40, then 6, 7 and 8 leave the
+    // arena one after another in its last seconds.
+    const deaths = [100_000, 112_000, 115_000, 118_000].map((at, i) => ({
+      at,
+      player: 5 + i,
+      action: null,
+      source: null,
+    }));
+    const [alone, ...left] = deathsOf(timeline({ deaths }));
+    expect(alone.cause).toBe('unknown');
+    expect(left.map((d) => [d.cause, d.blame])).toEqual([
+      ['reset', []],
+      ['reset', []],
+      ['reset', []],
+    ]);
+    expect(left[0].reason).toBe(
+      "They left the arena to restart the pull: 3 players died with no attacker in the log in its last 8 s, as a party does once a pull is lost. Nobody's mistake.",
+    );
+    // One alone at the end isn't a restart.
+    const [last] = deathsOf(timeline({ deaths: [{ at: 118_000, player: 5, action: null, source: null }] }));
+    expect(last.cause).toBe('unknown');
+  });
+
   it("says when the log doesn't tell what killed them", () => {
     const [fall, unknown] = deathsOf(
       timeline({

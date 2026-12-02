@@ -317,7 +317,7 @@ export function playedDeaths(
   };
 
   // Once half the party is down, a death is part of the wipe already under
-  // way: blamed like the death that started that string.
+  // way: blamed like the death that started that string (never a reset).
   const results: PlayedDeath[] = [];
   for (const death of [...played.deaths].sort((a, b) => a.at - b.at)) {
     const explained = explain(death);
@@ -332,7 +332,7 @@ export function playedDeaths(
     const dead = played.players.length - aliveIds(death.at - 1).length;
     let first = results.length;
     while (first > 0 && results[first - 1].at >= (results[first]?.at ?? death.at) - STRING_MS) first--;
-    const starter = results.slice(first).find((r) => r.cause !== 'cascade');
+    const starter = results.slice(first).find((r) => r.cause !== 'cascade' && r.cause !== 'reset');
     const minor = own.cause === 'shortfall' || own.cause === 'unknown';
     if (starter && minor && dead >= Math.ceil(played.players.length / 2)) {
       results.push({
