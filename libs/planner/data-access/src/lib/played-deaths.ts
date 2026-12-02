@@ -57,15 +57,16 @@ export function playedDeaths(
   const statusName = new Map(played.statuses.map((s) => [s.id, s.name]));
   const catalogMitigations = mitigationStatuses(catalog);
   const players = new Map(played.players.map((p) => [p.id, p]));
+  // Players as "Jeros Triskel (PCT, R1)", listed as "A, B and C" (not by commas).
   const who = (id: number | null) => {
     const p = id === null ? undefined : players.get(id);
-    return p ? `${p.name}${p.job ? ` (${p.job})` : ''}` : 'someone';
+    const about = [p?.job, id === null ? null : spots[id]].filter(Boolean).join(', ');
+    return p ? `${p.name}${about ? ` (${about})` : ''}` : 'someone';
   };
-  const list = (ids: number[]) =>
-    ids
-      .map(who)
-      .join(', ')
-      .replace(/, ([^,]*)$/, ' and $1');
+  const list = (ids: number[]) => {
+    const names = ids.map(who);
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');
+  };
   const aliveIds = (at: number) => played.players.filter((p) => aliveAt(played, p.id, at)).map((p) => p.id);
 
   const explain = (death: TimelineDeath): PlayedDeath => {
