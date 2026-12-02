@@ -1,10 +1,12 @@
 import type { PullTimeline } from '@everise/core/api-types';
 import { NEW_NORTH } from './fight-north';
+import { ORB_RULES } from './fight-orbs';
+import { orbPops } from './played-deaths-orbs';
 import { spotDirections } from './fight-strategy';
 import type { WtfdigFight } from './fight-strategy.model';
 import { outOfPosition } from './played-deaths-position';
 import { snapshotAt } from './played-deaths-snapshot';
-import type { DeathMap, PlayedDeath, Spots } from './played-deaths.model';
+import type { DeathMap, OrbPops, PlayedDeath, Spots } from './played-deaths.model';
 
 // A death's map (snapshotAt: where everyone stood when its hit landed, turned
 // to its mechanic's new north where the fight has one, NEW_NORTH) and who
@@ -22,18 +24,52 @@ export function deathMap(
   const north = (fight && mechanic && NEW_NORTH[fight.key]?.[mechanic]) || null;
   const snapshot = snapshotAt(timeline, death.hitAt ?? death.at, north);
   if (!snapshot) return null;
+  // Orbs that move every pull: judged by the orb each pair popped instead.
+  const rule = fight && ORB_RULES[fight.key];
+  const orbs = rule && mechanic === rule.mechanic ? orbPops(timeline, death.hitAt ?? death.at, spots, rule) : null;
   const directions =
-    fight && strategy && mechanic && (!north || snapshot.north) ? spotDirections(fight, strategy, mechanic) : null;
+    !orbs && fight && strategy && mechanic && (!north || snapshot.north)
+      ? spotDirections(fight, strategy, mechanic)
+      : null;
   const placing = directions ? outOfPosition(snapshot, directions, spots) : null;
-  return { snapshot, placing };
+  return { snapshot, placing, orbs };
 }
+
+// The ordinal of a number ("2nd").
+const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 
 // The players out of position on a death's map, in words: "Naoh Draven (DNC,
 // R2) at 6 o'clock, where the strategy puts R2 at 10 (clock from the new
 // north)."
 export function placingText(map: DeathMap, nameOf: (id: number) => string, spots: Spots): string {
+  if (map.orbs) return orbsText(map.orbs, nameOf, spots);
+  if (map.placing?.stacks) {
+    const off = map.placing.off.map(
+      (o) => `${nameOf(o.id)} stood in the other stack, not the one the strategy puts ${spots[o.id]} in`,
+    );
+    return `${off.join('; ')}.`;
+  }
   const each = (map.placing?.off ?? []).map(
     (o) => `${nameOf(o.id)} at ${o.at} o'clock, where the strategy puts ${spots[o.id]} at ${o.want}`,
   );
   return `${each.join('; ')}${map.snapshot.north ? ' (clock from the new north)' : ''}.`;
+}
+
+// Who didn't pop their own orb, in words: "In the yellow set, Naoh Draven
+// (DNC, R2) popped the melee's orb (2nd clockwise from the tanks'), where R2
+// pops the ranged's (3rd)."
+function orbsText(orbs: OrbPops, nameOf: (id: number) => string, spots: Spots): string {
+  const rule = Object.values(ORB_RULES).find((r) => r.sets.includes(orbs.set ?? '')) ?? null;
+  const whose = (orb: number) => (orb === 0 ? 'tanks' : (rule?.order[orb - 1]?.toLowerCase() ?? 'other'));
+  const each = orbs.off.map((o) => {
+    const did =
+      o.popped === null
+        ? 'popped no orb'
+        : o.popped === 0
+          ? "popped the tanks' orb"
+          : `popped the ${whose(o.popped)}'s orb (${ordinal(o.popped)} clockwise from the tanks')`;
+    const theirs = o.want === 0 ? "the tanks' orb" : `the ${whose(o.want)}'s (${ordinal(o.want)})`;
+    return `${nameOf(o.id)} ${did}, where ${spots[o.id]} pops ${theirs}`;
+  });
+  return `${orbs.set ? `In the ${orbs.set} set, ` : ''}${each.join('; ')}.`;
 }

@@ -11,7 +11,9 @@ import type { Spots } from './played-deaths.model';
 const WITH_PARTNER_MS = 500;
 
 // The player's partners (by the strategy) not hit by `name` with them:
-// those alive then, and those already dead.
+// those alive then, and those already dead. When it landed as several groups
+// at once (two light-party stacks, told apart by where they stood), a
+// partner hit in another group wasn't with them.
 export function partnersAway(
   timeline: ReferencedTimeline,
   hit: TimelineHit,
@@ -20,10 +22,12 @@ export function partnersAway(
   alive: number[],
 ): { absent: number[]; gone: number[] } {
   const names = new Map(timeline.actions.map((a) => [a.id, a.name]));
-  const withThem = (id: number) =>
-    timeline.damage.some(
-      (h) => !h.tick && h.target === id && names.get(h.action) === name && Math.abs(h.at - hit.at) <= WITH_PARTNER_MS,
-    );
+  const near = timeline.damage.filter(
+    (h) => !h.tick && names.get(h.action) === name && Math.abs(h.at - hit.at) <= WITH_PARTNER_MS,
+  );
+  const groups = near.every((h) => h.position) ? groupsByPosition(near) : [];
+  const mine = groups.length >= 2 ? groups.find((g) => g.includes(hit.target)) : undefined;
+  const withThem = (id: number) => near.some((h) => h.target === id) && (!mine || mine.includes(id));
   const away = partners.filter((p) => !withThem(p));
   return { absent: away.filter((p) => alive.includes(p)), gone: away.filter((p) => !alive.includes(p)) };
 }

@@ -160,7 +160,7 @@ export function playedDeaths(
           ...base,
           cause: 'missedShare',
           blame: absent,
-          reason: `${attack} is theirs to take with ${list(theirs)} by the strategy, but ${list(absent)} ${absent.length === 1 ? "wasn't" : "weren't"} in it, so they took more.`,
+          reason: `${attack} is theirs to take with ${list(theirs)} by the strategy, but ${list(absent)} ${absent.length === 1 ? "wasn't" : "weren't"} in it${gone.length ? ` (and ${list(gone)} ${gone.length === 1 ? 'was' : 'were'} already dead)` : ''}, so they took more.`,
         };
       }
       if (gone.length) {
