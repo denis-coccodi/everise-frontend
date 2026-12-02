@@ -19,7 +19,7 @@ import {
   playedDeaths,
   pullClock,
   deathMap,
-  mechanicOf,
+  guideOf,
   placingText,
 } from '@everise/planner/data-access';
 import { DeathSnapshotComponent } from '../death-snapshot/death-snapshot.component';
@@ -76,12 +76,14 @@ export class DeathsComponent {
     const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
     const strategy = this.strategies.strategy();
     const partnersOf =
-      fight && strategy ? (attack: string, spot: Spot) => strategyPartners(fight, strategy, attack, spot) : undefined;
+      fight && strategy
+        ? (attack: string, spot: Spot, use?: number) => strategyPartners(fight, strategy, attack, spot, use)
+        : undefined;
     const knockbacks = (fight && KNOCKBACKS[fight.key]) || [];
     // Who was out of position at each death counts in its blame.
     const spots = this.spots();
     const placingOf = (d: PlayedDeath) =>
-      deathMap(pull.value(), d, fight && strategy && mechanicOf(fight, strategy, d, spots), fight, strategy, spots);
+      deathMap(pull.value(), d, fight && strategy ? guideOf(fight, strategy, d, spots) : null, fight, strategy, spots);
     return playedDeaths(pull.value(), catalog.value(), spots, partnersOf, knockbacks, placingOf);
   });
   // Each player as the section names them: "Jeros Triskel (PCT, R1)", their
@@ -128,9 +130,7 @@ export class DeathsComponent {
     const guides = new Map<PlayedDeath, DeathGuide>();
     if (!fight || !strategy) return guides;
     for (const d of this.deaths()) {
-      // A debuff's mechanic when the strategy doesn't name the debuff itself.
-      const mechanic = mechanicOf(fight, strategy, d, this.spots());
-      const guide = mechanic && deathGuide(fight, strategy, mechanic, this.spots()[d.player]);
+      const guide = guideOf(fight, strategy, d, this.spots());
       if (guide) guides.set(d, guide);
     }
     return guides;
@@ -144,8 +144,7 @@ export class DeathsComponent {
     const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
     const strategy = this.strategies.strategy();
     for (const d of this.deaths()) {
-      const mechanic = this.guides().get(d)?.mechanic ?? null;
-      const map = deathMap(this.store.pull.value(), d, mechanic, fight, strategy, this.spots());
+      const map = deathMap(this.store.pull.value(), d, this.guides().get(d) ?? null, fight, strategy, this.spots());
       if (map) maps.set(d, map);
     }
     return maps;

@@ -31,6 +31,28 @@ export function mechanicLabel(timeline: PullTimeline, attack: string, at: number
   return `${attack} (${where.join(', ')})`;
 }
 
+// Which time `attack` came in the pull by `at` (1 the first): counted by
+// the enemies' casts of it, which come whether anyone is hit or not (a
+// cleave everyone dodged), else by its hits; casts within `SAME_TIME_MS` of
+// the first of a time are that time.
+export function useOf(timeline: PullTimeline, attack: string, at: number): number {
+  const names = new Map(timeline.actions.map((a) => [a.id, a.name]));
+  const casts = timeline.enemyCasts.filter((c) => names.get(c.action) === attack).map((c) => c.at + (c.castMs ?? 0));
+  const moments = casts.length
+    ? casts
+    : timeline.damage.filter((h) => !h.tick && names.get(h.action) === attack).map((h) => h.at);
+  let start = -Infinity;
+  let nth = 0;
+  for (const t of moments.sort((a, b) => a - b)) {
+    if (t > at + 1_000) break;
+    if (t - start > SAME_TIME_MS) {
+      nth++;
+      start = t;
+    }
+  }
+  return Math.max(nth, 1);
+}
+
 // 1st, 2nd, 3rd, 4th, 11th, 21st...
 function ordinal(n: number): string {
   const tens = n % 100;

@@ -24,31 +24,33 @@ const ROLE_OF: Record<Spot, [string, number]> = {
   R2: ['Ranged', 2],
 };
 
+// A mechanic of a strategy, with the phase it's in.
+type Entry = { phase: string; mechanic: MechanicStrategy };
+
 // What the strategy says about the mechanic an attack belongs to, for a
 // player in `spot`: the mechanic the fight's aliases give the attack
-// (STRATEGY_ALIASES), else matched by name, exactly or with every word of the
-// attack in the strategy's name for it ("Dense Emptiness" in "Airy/Dense
-// Emptiness"). Null when the strategy has nothing for it: no guess.
+// (STRATEGY_ALIASES; `use`, which time it came in the pull, picks among
+// aliases for different times), else matched by name, exactly or with
+// every word of the attack in the strategy's name for it ("Dense Emptiness"
+// in "Airy/Dense Emptiness"). Null when the strategy has nothing for it: no
+// guess.
 export function deathGuide(
   fight: WtfdigFight,
   strategyName: string,
   attack: string,
   spot: Spot | undefined,
+  use?: number,
 ): DeathGuide | null {
-  const strategy = fight.strategies.find((s) => s.stratName === strategyName) ?? fight.strategies[0];
+  const strategy = strategyOf(fight, strategyName);
   if (!strategy) return null;
-  const mechanics = mechanicsOf(strategy);
-  const words = attack.toLowerCase().split(/\s+/).filter(Boolean);
-  const alias = STRATEGY_ALIASES[fight.key]?.find((a) => a.attacks.includes(attack))?.mechanic;
-  const mechanic =
-    (alias ? mechanics.find((m) => m.mechanic === alias) : undefined) ??
-    mechanics.find((m) => m.mechanic.toLowerCase() === attack.toLowerCase()) ??
-    mechanics.find((m) => words.length > 0 && words.every((w) => m.mechanic.toLowerCase().includes(w)));
-  if (!mechanic) return null;
+  const entry = entryFor(fight, strategy, attack, use);
+  if (!entry) return null;
+  const { phase, mechanic } = entry;
   const [role, party] = spot ? ROLE_OF[spot] : [undefined, undefined];
   const mine = mechanic.strats?.find((s) => s.role === role && s.party === party);
   const variant = strategy.stratName;
   return {
+    phase,
     mechanic: mechanic.mechanic,
     about: text(mechanic.description ?? mechanic.action, variant),
     spot: text(mine?.description, variant),
@@ -60,11 +62,17 @@ export function deathGuide(
 // mechanic (the same instruction: "Pop 3rd CW from Tank orbs" for both R1
 // and R2), so they share it: its partners. Null when the strategy doesn't
 // say (no mechanic found, no instruction, or nobody shares it).
-export function strategyPartners(fight: WtfdigFight, strategyName: string, attack: string, spot: Spot): Spot[] | null {
-  const strategy = fight.strategies.find((s) => s.stratName === strategyName) ?? fight.strategies[0];
-  const guide = deathGuide(fight, strategyName, attack, spot);
+export function strategyPartners(
+  fight: WtfdigFight,
+  strategyName: string,
+  attack: string,
+  spot: Spot,
+  use?: number,
+): Spot[] | null {
+  const strategy = strategyOf(fight, strategyName);
+  const guide = deathGuide(fight, strategyName, attack, spot, use);
   if (!strategy || !guide?.spot) return null;
-  const mechanic = mechanicsOf(strategy).find((m) => m.mechanic === guide.mechanic);
+  const mechanic = find(strategy, guide.phase, guide.mechanic);
   const partners = (Object.keys(ROLE_OF) as Spot[]).filter((other) => {
     if (other === spot) return false;
     const [role, party] = ROLE_OF[other];
@@ -82,9 +90,10 @@ export function spotDirections(
   fight: WtfdigFight,
   strategyName: string,
   mechanicName: string,
+  phase?: string,
 ): Partial<Record<Spot, number>> | null {
-  const strategy = fight.strategies.find((s) => s.stratName === strategyName) ?? fight.strategies[0];
-  const mechanic = strategy && mechanicsOf(strategy).find((m) => m.mechanic === mechanicName);
+  const strategy = strategyOf(fight, strategyName);
+  const mechanic = strategy && find(strategy, phase, mechanicName);
   const directions: Partial<Record<Spot, number>> = {};
   for (const spot of Object.keys(ROLE_OF) as Spot[]) {
     const [role, party] = ROLE_OF[spot];
@@ -96,12 +105,52 @@ export function spotDirections(
   return Object.keys(directions).length ? directions : null;
 }
 
-// The strategy's mechanics in order: where a phase has several sets (a
-// choice within the strategy), its first, which wtfdig shows by default.
-function mechanicsOf(strategy: FightStrategy): MechanicStrategy[] {
+const strategyOf = (fight: WtfdigFight, name: string) =>
+  fight.strategies.find((s) => s.stratName === name) ?? fight.strategies[0];
+
+// The mechanic an attack belongs to: its alias's (the first of its targets
+// the strategy has), else by name.
+function entryFor(fight: WtfdigFight, strategy: FightStrategy, attack: string, use?: number): Entry | null {
+  const entries = entriesOf(strategy);
+  const aliases = (STRATEGY_ALIASES[fight.key] ?? []).filter(
+    (a) => a.attacks.includes(attack) && (!a.uses || (use !== undefined && a.uses.includes(use))),
+  );
+  for (const alias of aliases) {
+    for (const target of [alias.mechanic].flat()) {
+      const found = entries.find((e) => named(e, target));
+      if (found) return found;
+    }
+  }
+  const words = attack.toLowerCase().split(/\s+/).filter(Boolean);
+  return (
+    entries.find((e) => e.mechanic.mechanic.toLowerCase() === attack.toLowerCase()) ??
+    entries.find((e) => words.length > 0 && words.every((w) => e.mechanic.mechanic.toLowerCase().includes(w))) ??
+    null
+  );
+}
+
+// Whether an entry is the one a target names: "Phase / Mechanic", or a
+// mechanic's name alone (its first, in fight order).
+const named = (e: Entry, target: string) => {
+  const cut = target.indexOf(' / ');
+  return cut < 0
+    ? e.mechanic.mechanic === target
+    : e.phase === target.slice(0, cut) && e.mechanic.mechanic === target.slice(cut + 3);
+};
+
+// A mechanic by name, in its phase when given.
+function find(strategy: FightStrategy, phase: string | undefined, mechanic: string): MechanicStrategy | undefined {
+  return entriesOf(strategy).find((e) => e.mechanic.mechanic === mechanic && (!phase || e.phase === phase))?.mechanic;
+}
+
+// The strategy's mechanics in order, with their phases: where a phase has
+// several sets (a choice within the strategy), its first, which wtfdig shows
+// by default.
+function entriesOf(strategy: FightStrategy): Entry[] {
   return strategy.strats.flatMap((phase) => {
     if (!phase.mechs) return [];
-    return Array.isArray(phase.mechs) ? phase.mechs : (Object.values(phase.mechs)[0] ?? []);
+    const mechs = Array.isArray(phase.mechs) ? phase.mechs : (Object.values(phase.mechs)[0] ?? []);
+    return mechs.map((mechanic) => ({ phase: phase.phaseName, mechanic }));
   });
 }
 

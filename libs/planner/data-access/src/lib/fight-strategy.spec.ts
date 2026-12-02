@@ -37,6 +37,7 @@ const fight: WtfdigFight = {
 describe('deathGuide', () => {
   it("gives the mechanic's text, the spot's and its picture, matching every word of the attack", () => {
     expect(deathGuide(fight, 'hector', 'Dense Emptiness', 'H2')).toEqual({
+      phase: 'Emptiness',
       mechanic: 'Airy/Dense Emptiness',
       about: 'Light party stacks on healers',
       spot: 'East (B side)',

@@ -22,6 +22,8 @@ export interface PlayedDeath {
   killedBy: string | null;
   // When the hit that killed them landed (a fall comes seconds later).
   hitAt?: number;
+  // Which time that attack came in the pull (1 the first).
+  use?: number;
   // When that was a debuff's damage (Chains of Condemnation): the boss's
   // cast that put the debuff on them, the mechanic it belongs to (Meltdown).
   debuffFrom?: string;
