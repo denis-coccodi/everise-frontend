@@ -105,6 +105,24 @@ export function spotDirections(
   return Object.keys(directions).length ? directions : null;
 }
 
+// What the strategy tells each spot to do in a mechanic (in its phase).
+export function spotWords(
+  fight: WtfdigFight,
+  strategyName: string,
+  mechanicName: string,
+  phase?: string,
+): Partial<Record<Spot, string>> {
+  const strategy = strategyOf(fight, strategyName);
+  const mechanic = strategy && find(strategy, phase, mechanicName);
+  const words: Partial<Record<Spot, string>> = {};
+  for (const spot of Object.keys(ROLE_OF) as Spot[]) {
+    const [role, party] = ROLE_OF[spot];
+    const said = text(mechanic?.strats?.find((s) => s.role === role && s.party === party)?.description, strategyName);
+    if (said) words[spot] = said;
+  }
+  return words;
+}
+
 const strategyOf = (fight: WtfdigFight, name: string) =>
   fight.strategies.find((s) => s.stratName === name) ?? fight.strategies[0];
 

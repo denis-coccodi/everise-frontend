@@ -15,15 +15,18 @@ export function blameByPlacing(
   spots: Spots,
   nameOf: (id: number) => string,
 ): PlayedDeath {
-  const judged = map?.orbs ?? map?.placing;
+  const judged = map?.orbs ?? map?.towers ?? map?.placing;
   if (!map || !judged || death.cause === 'wipe' || death.cause === 'unknown') return death;
   const off = judged.off.map((o) => o.id);
   const me = death.player;
   const theirs = (ids: number[]) => {
     const keep = (o: { id: number }) => ids.includes(o.id);
-    const only: DeathMap = map.orbs
-      ? { ...map, orbs: { ...map.orbs, off: map.orbs.off.filter(keep) } }
-      : { ...map, placing: map.placing && { ...map.placing, off: map.placing.off.filter(keep) } };
+    const only: DeathMap = {
+      ...map,
+      orbs: map.orbs && { ...map.orbs, off: map.orbs.off.filter(keep) },
+      towers: map.towers && { off: map.towers.off.filter(keep) },
+      placing: map.placing && { ...map.placing, off: map.placing.off.filter(keep) },
+    };
     return placingText(only, nameOf, spots);
   };
   if (off.includes(me)) {
@@ -37,11 +40,14 @@ export function blameByPlacing(
   }
   const mine = map.orbs?.want[me];
   const spot = spots[me];
-  const related = map.orbs
-    ? map.orbs.off.filter((o) => mine !== undefined && o.want === mine).map((o) => o.id)
-    : map.placing?.stacks && spot
-      ? off.filter((p) => spots[p] && lightParty(spots[p]!) === lightParty(spot))
-      : [];
+  // Towers: whoever left theirs empty or took another's, for every death in that set.
+  const related = map.towers
+    ? off
+    : map.orbs
+      ? map.orbs.off.filter((o) => mine !== undefined && o.want === mine).map((o) => o.id)
+      : map.placing?.stacks && spot
+        ? off.filter((p) => spots[p] && lightParty(spots[p]!) === lightParty(spot))
+        : [];
   const same = related.length === death.blame.length && related.every((p) => death.blame.includes(p));
   if (!related.length || same) return death;
   return {

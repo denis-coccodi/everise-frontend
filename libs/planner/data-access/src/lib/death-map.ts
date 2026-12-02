@@ -1,12 +1,14 @@
 import type { PullTimeline } from '@everise/core/api-types';
 import { NEW_NORTH } from './fight-north';
 import { ORB_RULES } from './fight-orbs';
+import { TOWER_RULES } from './fight-towers';
+import { towerPlace, towerSoaks } from './played-deaths-towers';
 import { orbPops } from './played-deaths-orbs';
-import { deathGuide, spotDirections } from './fight-strategy';
+import { deathGuide, spotDirections, spotWords } from './fight-strategy';
 import type { DeathGuide, WtfdigFight } from './fight-strategy.model';
 import { outOfPosition } from './played-deaths-position';
 import { snapshotAt } from './played-deaths-snapshot';
-import type { DeathMap, OrbPops, PlayedDeath, Spots } from './played-deaths.model';
+import type { DeathMap, OrbPops, PlayedDeath, Spot, Spots, TowerPlace, TowerSoaks } from './played-deaths.model';
 
 // What the strategy says of the mechanic a death belongs to: its attack's
 // (which time it came, for an attack that belongs to several), else (a
@@ -44,12 +46,33 @@ export function deathMap(
   // Orbs that move every pull: judged by the orb each pair popped instead.
   const rule = fight && ORB_RULES[fight.key];
   const orbs = rule && mechanic === rule.mechanic ? orbPops(timeline, death.hitAt ?? death.at, spots, rule) : null;
+  // Towers each player takes, by the strategy's words for their spot.
+  const towers = fight && strategy && guide ? soaksOf(timeline, death, guide, fight, strategy, spots) : null;
   const directions =
-    !orbs && fight && strategy && mechanic && (!north || snapshot.north)
+    !orbs && !towers && fight && strategy && mechanic && (!north || snapshot.north)
       ? spotDirections(fight, strategy, mechanic, guide?.phase)
       : null;
   const placing = directions ? outOfPosition(snapshot, directions, spots) : null;
-  return { snapshot, placing, orbs };
+  return { snapshot, placing, orbs, towers };
+}
+
+// The towers of a death's mechanic, when the fight has a rule for it.
+function soaksOf(
+  timeline: PullTimeline,
+  death: PlayedDeath,
+  guide: DeathGuide,
+  fight: WtfdigFight,
+  strategy: string,
+  spots: Spots,
+): TowerSoaks | null {
+  const rule = TOWER_RULES[fight.key];
+  if (!rule || ![`${guide.phase} / ${guide.mechanic}`, guide.mechanic].includes(rule.mechanic)) return null;
+  const places: Partial<Record<Spot, TowerPlace>> = {};
+  for (const [spot, words] of Object.entries(spotWords(fight, strategy, guide.mechanic, guide.phase))) {
+    const place = towerPlace(words!);
+    if (place) places[spot as Spot] = place;
+  }
+  return towerSoaks(timeline, death.hitAt ?? death.at, spots, rule, places);
 }
 
 // The ordinal of a number ("2nd").
@@ -60,6 +83,12 @@ const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 
 // north)."
 export function placingText(map: DeathMap, nameOf: (id: number) => string, spots: Spots): string {
   if (map.orbs) return orbsText(map.orbs, nameOf, spots);
+  if (map.towers) {
+    const each = map.towers.off.map(
+      (o) => `${nameOf(o.id)} ${o.took ? `took ${o.took}` : 'took no tower'}, where ${spots[o.id]} takes ${o.want}`,
+    );
+    return `${each.join('; ')}.`;
+  }
   if (map.placing?.stacks) {
     const off = map.placing.off.map(
       (o) => `${nameOf(o.id)} stood in the other stack, not the one the strategy puts ${spots[o.id]} in`,
