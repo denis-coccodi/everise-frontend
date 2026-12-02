@@ -67,6 +67,19 @@ export class DeathSnapshotComponent {
     return `Where everyone stood at ${this.time()}, from the log, ${this.top()}: ${n} ${n === 1 ? 'player' : 'players'} placed${drawn}.${missing}`;
   });
 
+  // Where an enemy's name goes: beyond its ring, away from the arena's centre,
+  // clear of the players standing on it (their labels are above them).
+  protected nameAt(e: { x: number; y: number }) {
+    const { centre } = this.snapshot();
+    const r = this.radius();
+    const dx = e.x - centre.x;
+    const dy = e.y - centre.y;
+    const far = Math.hypot(dx, dy);
+    const [ux, uy] = far < 1 ? [0, 1] : [dx / far, dy / far];
+    // The text's baseline sits a little below its middle.
+    return { x: e.x + ux * r * 3, y: e.y + uy * r * 3 + r * 0.4 };
+  }
+
   // A player's spot, or a question mark for one without (their log has none).
   protected spotOf(id: number): string {
     return (this.spots() as Partial<Spots>)[id] ?? '?';
