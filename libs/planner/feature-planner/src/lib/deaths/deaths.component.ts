@@ -151,7 +151,7 @@ export class DeathsComponent {
   });
 
   protected offIds(map: DeathMap | undefined) {
-    return (map?.orbs ?? map?.placing)?.off.map((o) => o.id) ?? [];
+    return (map?.orbs ?? map?.towers ?? map?.placing)?.off.map((o) => o.id) ?? [];
   }
 
   protected offText(map: DeathMap) {

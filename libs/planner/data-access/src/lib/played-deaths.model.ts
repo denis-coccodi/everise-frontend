@@ -100,6 +100,27 @@ export interface DeathMap {
   snapshot: PullSnapshot;
   placing: OutOfPosition | null;
   orbs: OrbPops | null;
+  towers: TowerSoaks | null;
+}
+
+// A mechanic where each player takes their own tower of a set (TOWER_RULES):
+// the mechanic ("Phase / Mechanic"), the tower's attack, towers in a set.
+export interface TowerRule {
+  mechanic: string;
+  tower: string;
+  perSet: number;
+}
+
+// Who didn't take their own tower (towerSoaks): the tower they took (null
+// for none) and theirs, in words ("the north-most tower on the west side").
+export interface TowerSoaks {
+  off: { id: number; took: string | null; want: string }[];
+}
+
+// Where the strategy puts a spot's tower: a side and an end of it.
+export interface TowerPlace {
+  side: 'west' | 'east';
+  end: 'north' | 'south';
 }
 
 // What lowHpDeath needs to say why a player low on HP died.

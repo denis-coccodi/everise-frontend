@@ -25,6 +25,7 @@ export type {
   DeathCause,
   DeathMap,
   OrbPops,
+  TowerSoaks,
   OutOfPosition,
   PlayedDeath,
   PullSnapshot,

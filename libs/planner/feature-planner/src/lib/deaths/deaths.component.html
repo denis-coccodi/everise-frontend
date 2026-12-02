@@ -55,7 +55,7 @@
                 @if (alreadyDead().get(d); as dead) {
                   <p class="dead"><span class="label">Already dead</span> {{ dead }}</p>
                 }
-                @if (map && (map.orbs ?? map.placing); as placed) {
+                @if (map && (map.orbs ?? map.towers ?? map.placing); as placed) {
                   @if (placed.off.length) {
                     <p class="off"><span class="label">Out of position</span> {{ offText(map) }}</p>
                   } @else {
