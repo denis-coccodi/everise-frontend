@@ -50,9 +50,17 @@ export const SAVAGE_ALIASES: Record<string, StrategyAlias[]> = {
     { attacks: ['Wicked Blaze', 'Sabertail'], mechanic: 'Exaflares / LP Stacks' },
     { attacks: ['Mustard Bomb', 'Kindling Cauldron'], mechanic: 'Mustard Bomb / Spread + Rot' },
     { attacks: ['Midnight Sabbath', 'Wicked Fire'], mechanic: 'Midnight Sabbath / Clone Cannon/Wings' },
-    { attacks: ['Chain Lightning', 'Soaring Soulpress', 'Flame Slash'], mechanic: 'Chain Lightning / Towers + Swords' },
+    // Raining Swords: the column towers (a missed one hits everyone).
+    { attacks: ['Chain Lightning', 'Raining Swords', 'Flame Slash'], mechanic: 'Chain Lightning / Towers + Swords' },
+    // Soaring Soulpress: Sunrise Sabbath's towers (a missed one hits everyone).
+    { attacks: ['Soaring Soulpress'], mechanic: 'Sunrise Sabbath / Towers' },
+    // An Electrical Condenser hit four times or more.
+    { attacks: ['Unmitigated Explosion'], mechanic: 'Electrope Edge 2 / Debuffs' },
+    // A Collider Conductor not cleansed by Axe Current.
+    { attacks: ['Collider Current', 'Collider Conductor'], mechanic: 'Ion Cannons / Cannon Debuffs' },
+    { attacks: ['Scattered Burst', 'Concentrated Burst'], mechanic: 'Midnight Sabbath / Clone Cannon/Wings' },
     { attacks: ['Sunrise Sabbath', 'Ion Cluster'], mechanic: 'Sunrise Sabbath / Cannon Baits' },
-    { attacks: ['Sword Quiver', 'Raining Swords'], mechanic: 'Sword Quiver (Enrage) / Partner Stacks' },
+    { attacks: ['Sword Quiver', 'Laceration'], mechanic: 'Sword Quiver (Enrage) / Partner Stacks' },
   ],
   // Dancing Green (M5S): from cactbot's timeline and triggers (its notes name
   // the punishments) and wtfdig's phases.
@@ -100,6 +108,11 @@ export const SAVAGE_ALIASES: Record<string, StrategyAlias[]> = {
     },
     { attacks: ['Taste of Fire'], mechanic: 'Sugarscape (River) / Fire (Stacks)' },
     { attacks: ['Pudding Party', 'Mousse Drip', 'Moussacre'], mechanic: 'Pudding Party / Towers' },
+    // The adds: the Gimme Cat's enrage (Hangry Hiss), the Mu's (Ore-Rigato), wave 3's raidwide, and the
+    // Jabberwock that kills the healer it binds; the squirrels must die before their enrage in wave 3.
+    { attacks: ['Hangry Hiss', 'Ore-Rigato', 'Ready Ore Not', 'Manxome Windersnatch'], mechanic: 'Adds / Wave 3' },
+    // The thundercloud kills whoever it touches.
+    { attacks: ['Highlightning', 'Lightning Storm'], mechanic: 'Sugarscape (River) / Lightning (Spreads)' },
   ],
   // Brute Abombinator (M7S): from cactbot's timeline and triggers (its notes
   // name the punishments) and wtfdig's phases; Strange Seeds by the boss's
