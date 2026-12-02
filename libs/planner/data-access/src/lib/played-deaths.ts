@@ -158,21 +158,18 @@ export function playedDeaths(
     if (mates?.length && shortOnly) {
       const theirs = played.players.filter((p) => spots[p.id] && mates.includes(spots[p.id])).map((p) => p.id);
       const { absent, gone } = partnersAway(played, hit, name, theirs, alive);
-      if (absent.length) {
+      // The missing alive are to blame; the missing dead pass their own death's on.
+      if (absent.length || gone.length) {
+        const dead = gone.length ? `${list(gone)} ${gone.length === 1 ? 'was' : 'were'} already dead` : '';
+        const reason = absent.length
+          ? `${list(absent)} ${absent.length === 1 ? "wasn't" : "weren't"} in it${dead && ` (and ${dead})`}, so they took more.`
+          : `${dead}, so they took it alone.`;
         return {
           ...base,
           cause: 'missedShare',
           blame: absent,
-          reason: `${attack} is theirs to take with ${list(theirs)} by the strategy, but ${list(absent)} ${absent.length === 1 ? "wasn't" : "weren't"} in it${gone.length ? ` (and ${list(gone)} ${gone.length === 1 ? 'was' : 'were'} already dead)` : ''}, so they took more.`,
-        };
-      }
-      if (gone.length) {
-        return {
-          ...base,
-          cause: 'missedShare',
-          blame: [],
-          inheritsFrom: gone[0],
-          reason: `${attack} is theirs to take with ${list(gone)} by the strategy, who ${gone.length === 1 ? 'was' : 'were'} already dead, so they took it alone.`,
+          inheritsFrom: gone,
+          reason: `${attack} is theirs to take with ${list(theirs)} by the strategy, but ${reason}`,
         };
       }
     }
@@ -325,12 +322,11 @@ export function playedDeaths(
     const explained = explain(death);
     const own = withFall(blameByPlacing(explained, placingOf?.(explained), spots, who), played, death, knockbacks);
     // Alone because the partner died before: blamed as the partner's death.
-    if (own.inheritsFrom !== undefined) {
-      const earlier = results.filter((r) => r.player === own.inheritsFrom).at(-1);
-      if (earlier) {
-        own.blame = earlier.blame;
-        own.reason += ` Blamed as ${who(earlier.player)}'s death at ${pullClock(earlier.at)}.`;
-      }
+    for (const id of own.inheritsFrom ?? []) {
+      const earlier = results.filter((r) => r.player === id).at(-1);
+      if (!earlier?.blame.length) continue;
+      own.reason += ` ${own.blame.length ? 'Also blamed' : 'Blamed'} as ${who(earlier.player)}'s death at ${pullClock(earlier.at)}.`;
+      own.blame = [...new Set([...own.blame, ...earlier.blame])];
     }
     const dead = played.players.length - aliveIds(death.at - 1).length;
     let first = results.length;

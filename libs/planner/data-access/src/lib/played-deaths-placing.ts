@@ -48,7 +48,6 @@ export function blameByPlacing(
     ...death,
     cause: 'missedShare',
     blame: related,
-    inheritsFrom: undefined,
     reason: `${death.reason} By the strategy, the ones whose place was with them weren't: ${theirs(related)}`,
   };
 }

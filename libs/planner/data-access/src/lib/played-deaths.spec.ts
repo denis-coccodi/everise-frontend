@@ -286,6 +286,36 @@ describe('playedDeaths', () => {
       expect([death.cause, death.blame]).toEqual(['failed', [5]]);
     });
 
+    it("blames both the partner who wasn't there and, through their death, the one already dead", () => {
+      // M1 takes the puddle with R1 and M2 by the strategy: R1 failed one at
+      // 1:05 and died (their own blame), M2 is alive but elsewhere.
+      const base = timeline();
+      const three = (attack: string, spot: Spot): Spot[] | null =>
+        attack === 'Puddle' ? (({ M1: ['R1', 'M2'] } as Partial<Record<Spot, Spot[]>>)[spot] ?? null) : null;
+      const failed = hit(65_000, 7, PUDDLE, { unmitigated: 700_000, amount: 700_000, overkill: 560_000 });
+      const deaths = playedDeaths(
+        {
+          ...base,
+          damage: [...base.damage, ...towers, failed, alone],
+          deaths: [
+            { at: 66_000, player: 7, action: PUDDLE, source: 13 },
+            { at: 71_000, player: 5, action: PUDDLE, source: 13 },
+          ],
+        },
+        actionCatalog(),
+        spots,
+        three,
+      );
+      const first = deaths.find((d) => d.player === 7);
+      const lone = deaths.find((d) => d.player === 5);
+      // M2 missing, and whoever is to blame for R1's death.
+      expect(first?.blame.length).toBeGreaterThan(0);
+      expect(lone?.blame).toEqual([6, ...(first?.blame ?? [])]);
+      expect(lone?.reason).toContain(
+        "Player 6 (NIN, M2) wasn't in it (and Player 7 (NIN, R1) was already dead), so they took more. Also blamed as Player 7 (NIN, R1)'s death at 1:06.",
+      );
+    });
+
     it('counts a partner in the other stack as missing, when two stacks land at once', () => {
       // Twin Stack: light party 1 (1, 3, 5, 7) west, light party 2 (2, 4, 6,
       // 8) east, twice; then OT (2) and R2 (8) stand in the west one and the
@@ -341,7 +371,9 @@ describe('playedDeaths', () => {
       const first = deaths.find((d) => d.player === 7);
       const lone = deaths.find((d) => d.player === 5);
       expect(lone).toMatchObject({ cause: 'missedShare', blame: first?.blame });
-      expect(lone?.reason).toContain('by the strategy, who was already dead, so they took it alone.');
+      expect(lone?.reason).toContain(
+        'by the strategy, but Player 7 (NIN, R1) was already dead, so they took it alone.',
+      );
       expect(lone?.reason).toContain("Blamed as Player 7 (NIN, R1)'s death at 1:06.");
     });
   });
