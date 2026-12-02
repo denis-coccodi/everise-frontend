@@ -10,7 +10,8 @@
       [attr.r]="r * 1.6"
     />
     @if (!e.boss) {
-      <text class="enemy-name" [attr.x]="e.x" [attr.y]="e.y + r * 3.2" [attr.font-size]="r * 1.1" text-anchor="middle">
+      @let at = nameAt(e);
+      <text class="enemy-name" [attr.x]="at.x" [attr.y]="at.y" [attr.font-size]="r * 1.1" text-anchor="middle">
         {{ e.name }}
       </text>
     }
