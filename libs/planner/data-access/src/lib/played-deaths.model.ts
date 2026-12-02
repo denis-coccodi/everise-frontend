@@ -31,9 +31,9 @@ export interface PlayedDeath {
   blame: number[];
   // What happened, in words.
   reason: string;
-  // The player whose earlier death this one's blame comes from (their
-  // partner for the mechanic died before it, so they took it alone).
-  inheritsFrom?: number;
+  // The partners for the mechanic who died before it, whose deaths' blame
+  // this one shares (they weren't there because of it).
+  inheritsFrom?: number[];
 }
 
 // A player's spot in the party, as strategies name them: main and off
