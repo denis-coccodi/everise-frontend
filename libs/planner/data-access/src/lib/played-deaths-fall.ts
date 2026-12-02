@@ -64,9 +64,38 @@ export function withFall(
   };
 }
 
-// A death with no hit to explain it: the environment's, or unknown, naming
-// the last mechanic that hit them if there was one shortly before.
+// Once a pull is lost, players leave the arena to restart it sooner: FFLogs
+// logs them dying to the environment, with no attacker, one after another
+// in the pull's last seconds (on wipes of every fight, 2026-12). The run of
+// such deaths that ends the pull: the last within RESET_END_MS of its end,
+// each within RESET_GAP_MS of the next (deaths to attacks in between don't
+// break it), at least two. A fall the party played on after isn't in it.
+const RESET_END_MS = 5_000;
+const RESET_GAP_MS = 6_000;
+
+export function resetDeaths(timeline: ReferencedTimeline): Set<TimelineDeath> {
+  const run: TimelineDeath[] = [];
+  // The first (latest) one must be within RESET_END_MS of the end.
+  let next = timeline.durationMs - RESET_END_MS + RESET_GAP_MS;
+  for (const death of [...timeline.deaths].sort((a, b) => b.at - a.at)) {
+    if (!noAttacker(death)) continue;
+    if (next - death.at > RESET_GAP_MS) break;
+    run.push(death);
+    next = death.at;
+  }
+  return new Set(run.length >= 2 ? run : []);
+}
+
+// A death with no hit to explain it: leaving the arena to restart a lost
+// pull (resetDeaths), the environment's, or unknown, naming the last
+// mechanic that hit them if there was one shortly before.
 export function noHitDeath(timeline: ReferencedTimeline, death: TimelineDeath): PlayedDeath {
+  const resets = resetDeaths(timeline);
+  if (resets.has(death)) {
+    const from = Math.min(...[...resets].map((d) => d.at));
+    const reason = `They left the arena to restart the pull: ${resets.size} players died with no attacker in the log in its last ${Math.ceil((timeline.durationMs - from) / 1000)} s, as a party does once a pull is lost. Nobody's mistake.`;
+    return { player: death.player, at: death.at, killedBy: null, cause: 'reset', blame: [], reason };
+  }
   const names = new Map(timeline.actions.map((a) => [a.id, a.name]));
   const killedBy = death.action === null ? null : (names.get(death.action) ?? null);
   const last = mechanicHits(timeline, death, LAST_MS).at(-1);

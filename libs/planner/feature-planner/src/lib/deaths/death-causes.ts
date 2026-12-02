@@ -8,5 +8,6 @@ export const CAUSES: Record<DeathCause, string> = {
   shortfall: 'Not enough HP or mitigation',
   wipe: 'Enrage',
   cascade: 'Wipe under way',
+  reset: 'Left to restart',
   unknown: 'Unknown',
 };

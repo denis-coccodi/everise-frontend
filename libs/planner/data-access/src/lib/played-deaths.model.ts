@@ -11,8 +11,11 @@ import type { ReferencedTimeline } from '@everise/planner/scheduler';
 // - wipe: an enrage, or a raidwide nobody survives.
 // - cascade: the party was already going down; blamed like the death that
 //   started it.
+// - reset: they left the arena to restart a lost pull (no attacker, in its
+//   last seconds, with others).
 // - unknown: the log doesn't say what killed them.
-export type DeathCause = 'failed' | 'missedShare' | 'earlierMistake' | 'shortfall' | 'wipe' | 'cascade' | 'unknown';
+export type DeathCause =
+  'failed' | 'missedShare' | 'earlierMistake' | 'shortfall' | 'wipe' | 'cascade' | 'reset' | 'unknown';
 
 export interface PlayedDeath {
   player: number;
