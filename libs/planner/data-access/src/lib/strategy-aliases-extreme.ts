@@ -37,13 +37,17 @@ export const EXTREME_ALIASES: Record<string, StrategyAlias[]> = {
   ex3: [
     { attacks: ['Wind of Change'], mechanic: 'Wind Phase / Knockback' },
     { attacks: ['Aeroquell'], mechanic: 'Wind Phase / Laws of Wind' },
-    { attacks: ['World Shatter'], mechanic: 'Wind Phase / Chain Debuff' },
+    // Missing Link: the chain, hurting until it's stretched apart.
+    { attacks: ['World Shatter', 'Missing Link'], mechanic: 'Wind Phase / Chain Debuff' },
     { attacks: ['Burst', 'Big Burst'], mechanic: 'Earth Phase / Towers' },
     { attacks: ['Gravity Pillar', 'Gravity Ray'], mechanic: 'Earth Phase / Gravitational Empire' },
     { attacks: ['Meteor Impact'], mechanic: 'Meteors / 1st Meteors' },
     { attacks: ['Coronation', 'Atomic Ray', 'Ruthless Regalia'], mechanic: 'Coronation / Resolution' },
     { attacks: ['Absolute Authority'], mechanic: 'Absolute Authority (Cheese) / Bait Path' },
-    { attacks: ['Drear Rising'], mechanic: 'Ice Phase / Ice Bridges' },
+    // Drear Rising: a shared line and tethered AoEs to stretch (the community wiki).
+    { attacks: ['Drear Rising'], mechanic: 'Ice Phase / Stretch Tethers' },
+    // Deep Freeze: standing still under Laws of Ice.
+    { attacks: ['Deep Freeze', 'Laws of Ice'], mechanic: 'Ice Phase / Laws of Ice' },
     { attacks: ['Ice Dart'], mechanic: 'Ice Phase / Icicles (Fixed bridge)' },
     { attacks: ['Raised Tribute', 'Rush'], mechanic: 'Tethers (MTTT) / 1st Tethers (Melees)' },
   ],
