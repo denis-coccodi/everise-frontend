@@ -14,7 +14,7 @@ import {
   usualTargets,
   vulnerabilityBefore,
 } from './played-deaths-evidence';
-import { mechanicLabel } from './played-deaths-label';
+import { mechanicLabel, useOf } from './played-deaths-label';
 import { partnersAway, shortStack } from './played-deaths-shares';
 import { autoSpots } from './played-deaths-spots';
 import { lowHpDeath } from './played-deaths-low';
@@ -48,7 +48,7 @@ export function playedDeaths(
   catalog: ActionCatalog,
   spots: Spots = autoSpots(timeline),
   // Who shares an attack with `spot` by the strategy (strategyPartners).
-  partnersOf?: (attack: string, spot: Spot) => Spot[] | null,
+  partnersOf?: (attack: string, spot: Spot, use?: number) => Spot[] | null,
   // The fight's attacks known to push players out (KNOCKBACKS).
   knockbacks: readonly string[] = [],
   // Each death's map with who was out of position then (deathMap).
@@ -79,9 +79,10 @@ export function playedDeaths(
     const hit = fallAfter(played, death, knockbacks)?.hit ?? killingHit(played, death, DEATH_MS);
     if (!hit) return noHitDeath(played, death);
     const name = actionName.get(hit.action) ?? 'an unknown attack';
-    // Damage from a debuff: the mechanic that put it on them, too.
+    // Damage from a debuff: the mechanic that put it on them, too. Which time it came.
     const from = debuffFrom(played, hit);
-    const base = { player, at, killedBy: name, hitAt: hit.at, ...(from && { debuffFrom: from }) };
+    const use = useOf(played, name, hit.at);
+    const base = { player, at, killedBy: name, hitAt: hit.at, use, ...(from && { debuffFrom: from }) };
     // In every reason: which time in the pull, and when.
     const attack = `${mechanicLabel(played, name, hit.at)}${from ? `, ${from}'s debuff,` : ''}`;
     const mechanic = mechanics.find(
@@ -153,7 +154,7 @@ export function playedDeaths(
     // is to blame; one already dead, blamed as that death. Far more than a
     // share for them all is a failed mechanic (a second orb popped).
     const mySpot = spots[player];
-    const mates = grew && mySpot ? partnersOf?.(name, mySpot) : null;
+    const mates = grew && mySpot ? partnersOf?.(name, mySpot, base.use) : null;
     const shortOnly = !!mates && !!usualUse && unmitigated(hit) <= PARTNER_SLACK * (mates.length + 1) * usualUse.damage;
     if (mates?.length && shortOnly) {
       const theirs = played.players.filter((p) => spots[p.id] && mates.includes(spots[p.id])).map((p) => p.id);

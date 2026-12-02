@@ -61,10 +61,19 @@ export interface WtfdigIndex {
 
 // What the strategy says about a death's mechanic, for the player's spot.
 export interface DeathGuide {
+  // The mechanic and the phase it's in (names repeat across phases).
+  phase: string;
   mechanic: string;
   // What the mechanic does, and what their spot does in it.
   about: string;
   spot: string;
   // The picture's path under the backend's /planner/pictures (from R2), if any.
   picture: string | null;
+}
+
+// A fight's alias: the log's attacks and the mechanic they belong to (strategy-aliases.ts).
+export interface StrategyAlias {
+  attacks: string[];
+  mechanic: string | string[];
+  uses?: number[];
 }

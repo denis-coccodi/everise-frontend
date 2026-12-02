@@ -3,20 +3,26 @@ import { NEW_NORTH } from './fight-north';
 import { ORB_RULES } from './fight-orbs';
 import { orbPops } from './played-deaths-orbs';
 import { deathGuide, spotDirections } from './fight-strategy';
-import type { WtfdigFight } from './fight-strategy.model';
+import type { DeathGuide, WtfdigFight } from './fight-strategy.model';
 import { outOfPosition } from './played-deaths-position';
 import { snapshotAt } from './played-deaths-snapshot';
 import type { DeathMap, OrbPops, PlayedDeath, Spots } from './played-deaths.model';
 
-// The strategy's mechanic a death belongs to: its attack's, else (a
+// What the strategy says of the mechanic a death belongs to: its attack's
+// (which time it came, for an attack that belongs to several), else (a
 // debuff's damage) the mechanic that put the debuff on.
-export function mechanicOf(fight: WtfdigFight, strategy: string, death: PlayedDeath, spots: Spots): string | null {
+export function guideOf(fight: WtfdigFight, strategy: string, death: PlayedDeath, spots: Spots): DeathGuide | null {
   const spot = spots[death.player];
-  const guide =
-    (death.killedBy && deathGuide(fight, strategy, death.killedBy, spot)) ||
-    (death.debuffFrom && deathGuide(fight, strategy, death.debuffFrom, spot));
-  return guide ? guide.mechanic : null;
+  return (
+    (death.killedBy && deathGuide(fight, strategy, death.killedBy, spot, death.use)) ||
+    (death.debuffFrom && deathGuide(fight, strategy, death.debuffFrom, spot)) ||
+    null
+  );
 }
+
+// A fight's table entry for a mechanic: by "Phase / Mechanic", else its name.
+const byMechanic = <T>(table: Record<string, T> | undefined, guide: DeathGuide | null) =>
+  guide ? (table?.[`${guide.phase} / ${guide.mechanic}`] ?? table?.[guide.mechanic]) : undefined;
 
 // A death's map (snapshotAt: where everyone stood when its hit landed, turned
 // to its mechanic's new north where the fight has one, NEW_NORTH) and who
@@ -26,12 +32,13 @@ export function mechanicOf(fight: WtfdigFight, strategy: string, death: PlayedDe
 export function deathMap(
   timeline: PullTimeline,
   death: PlayedDeath,
-  mechanic: string | null,
+  guide: DeathGuide | null,
   fight: WtfdigFight | null,
   strategy: string | null,
   spots: Spots,
 ): DeathMap | null {
-  const north = (fight && mechanic && NEW_NORTH[fight.key]?.[mechanic]) || null;
+  const mechanic = guide?.mechanic ?? null;
+  const north = (fight && byMechanic(NEW_NORTH[fight.key], guide)) || null;
   const snapshot = snapshotAt(timeline, death.hitAt ?? death.at, north);
   if (!snapshot) return null;
   // Orbs that move every pull: judged by the orb each pair popped instead.
@@ -39,7 +46,7 @@ export function deathMap(
   const orbs = rule && mechanic === rule.mechanic ? orbPops(timeline, death.hitAt ?? death.at, spots, rule) : null;
   const directions =
     !orbs && fight && strategy && mechanic && (!north || snapshot.north)
-      ? spotDirections(fight, strategy, mechanic)
+      ? spotDirections(fight, strategy, mechanic, guide?.phase)
       : null;
   const placing = directions ? outOfPosition(snapshot, directions, spots) : null;
   return { snapshot, placing, orbs };
