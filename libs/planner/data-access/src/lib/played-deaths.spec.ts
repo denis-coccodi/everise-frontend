@@ -286,6 +286,41 @@ describe('playedDeaths', () => {
       expect([death.cause, death.blame]).toEqual(['failed', [5]]);
     });
 
+    it('counts a partner in the other stack as missing, when two stacks land at once', () => {
+      // Twin Stack: light party 1 (1, 3, 5, 7) west, light party 2 (2, 4, 6,
+      // 8) east, twice; then OT (2) and R2 (8) stand in the west one and the
+      // east one, two short, kills M2 (6).
+      const base = timeline();
+      const west = { position: { x: 90, y: 100 } };
+      const east = { position: { x: 110, y: 100 } };
+      const lp1 = [1, 3, 5, 7];
+      const lp2 = [2, 4, 6, 8];
+      const stacks = [40_000, 50_000].flatMap((at) => [
+        ...lp1.map((p) => hit(at, p, STACK, { unmitigated: 50_000, ...west })),
+        ...lp2.map((p) => hit(at, p, STACK, { unmitigated: 50_000, ...east })),
+      ]);
+      const short = [
+        ...[...lp1, 2, 8].map((p) => hit(60_000, p, STACK, { unmitigated: 33_000, ...west })),
+        hit(60_000, 4, STACK, { unmitigated: 100_000, ...east }),
+        hit(60_000, 6, STACK, { unmitigated: 100_000, amount: 100_000, overkill: 10_000, ...east }),
+      ];
+      const lightParty2 = (attack: string, spot: Spot): Spot[] | null =>
+        attack === 'Twin Stack' && ['OT', 'H2', 'M2', 'R2'].includes(spot)
+          ? (['OT', 'H2', 'M2', 'R2'] as Spot[]).filter((s) => s !== spot)
+          : null;
+      const deaths = playedDeaths(
+        {
+          ...base,
+          damage: [...base.damage, ...stacks, ...short],
+          deaths: [{ at: 60_500, player: 6, action: STACK, source: 13 }],
+        },
+        actionCatalog(),
+        spots,
+        lightParty2,
+      );
+      expect(deaths[0]).toMatchObject({ cause: 'missedShare', blame: [2, 8] });
+    });
+
     it("blames a lone player's death as their partner's, when the partner was already dead", () => {
       const base = timeline();
       // R1 fails a puddle at 1:05 and dies; M1 then takes the next one alone.

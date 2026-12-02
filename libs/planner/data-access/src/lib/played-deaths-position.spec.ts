@@ -100,6 +100,26 @@ describe('outOfPosition', () => {
     expect(outOfPosition(snapshot(turned), directions, spots)).toBeNull();
   });
 
+  it('judges stacks (a light party on one mark) by who stood with their own, wherever the stacks were', () => {
+    // Light party 1 (MT, H1, M1, R1) on the west mark, light party 2 on the
+    // east one; the stacks landed south-west and south-east, and OT stood
+    // in light party 1's.
+    const west = -Math.PI / 2;
+    const east = Math.PI / 2;
+    const stackDirections = { MT: west, H1: west, M1: west, R1: west, OT: east, H2: east, M2: east, R2: east };
+    const lp: Spots = { 1: 'MT', 2: 'OT', 3: 'H1', 4: 'H2', 5: 'M1', 6: 'M2', 7: 'R1', 8: 'R2' };
+    const at = (id: number, x: number) => ({ id, x, y: 106 });
+    const shot: PullSnapshot = {
+      at: 125_000,
+      centre: { x: 100, y: 100 },
+      half: 15,
+      players: [at(1, 97), at(3, 97.5), at(5, 98), at(7, 98.5), at(2, 98.2), at(4, 104), at(6, 104.5), at(8, 105)],
+      enemies: [],
+      north: null,
+    };
+    expect(outOfPosition(shot, stackDirections, lp)).toEqual({ off: [{ id: 2, at: 7, want: 3 }], stacks: true });
+  });
+
   it('leaves out a player in the middle: no direction to tell', () => {
     const shot = snapshot(right);
     shot.players[0] = { id: 1, x: 101, y: 100 };

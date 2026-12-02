@@ -27,6 +27,8 @@ export function outOfPosition(
   directions: Partial<Record<Spot, number>>,
   spots: Spots,
 ): OutOfPosition | null {
+  const stacks = stacksOf(directions);
+  if (stacks) return stackPositions(snapshot, directions, spots);
   const { centre } = snapshot;
   const wanted = Object.values(directions) as number[];
   const judged = snapshot.players.flatMap((p) => {
@@ -41,4 +43,48 @@ export function outOfPosition(
   const fine = judged.filter((j) => !j.off).length;
   if (judged.length < LEAST || fine < AGREE * judged.length) return null;
   return { off: judged.filter((j) => j.off).map(({ id, at, want }) => ({ id, at, want })) };
+}
+
+// Whether the picture puts several spots on one mark: stacks (a light party
+// each), not a spot each.
+function stacksOf(directions: Partial<Record<Spot, number>>): boolean {
+  const marks = new Set(Object.values(directions).map((d) => d!.toFixed(3)));
+  return marks.size < Object.keys(directions).length / 2;
+}
+
+// For stacks: who stood nearer the middle of another stack's players than
+// their own's (the others the picture puts on their mark), as clock hours
+// of where they stood and their stack's mark. Judged when at least five
+// players are placed and three in four stood with their own.
+function stackPositions(
+  snapshot: PullSnapshot,
+  directions: Partial<Record<Spot, number>>,
+  spots: Spots,
+): OutOfPosition | null {
+  const placed = snapshot.players.filter((p) => spots[p.id] && directions[spots[p.id]!] !== undefined);
+  const mark = (id: number) => directions[spots[id]!]!.toFixed(3);
+  const middle = (ps: typeof placed) => ({
+    x: ps.reduce((s, p) => s + p.x, 0) / ps.length,
+    y: ps.reduce((s, p) => s + p.y, 0) / ps.length,
+  });
+  const { centre } = snapshot;
+  const judged = placed.flatMap((p) => {
+    const own = placed.filter((o) => o.id !== p.id && mark(o.id) === mark(p.id));
+    const others = [...new Set(placed.map((o) => mark(o.id)))].filter((m) => m !== mark(p.id));
+    if (!own.length) return [];
+    const distance = (ps: typeof placed) => {
+      const m = middle(ps);
+      return Math.hypot(p.x - m.x, p.y - m.y);
+    };
+    const mine = distance(own);
+    const off = others.some((m) => {
+      const theirs = placed.filter((o) => mark(o.id) === m);
+      return theirs.length > 0 && distance(theirs) < mine;
+    });
+    const at = Math.atan2(p.x - centre.x, -(p.y - centre.y));
+    return [{ id: p.id, off, at: hour(at), want: hour(directions[spots[p.id]!]!) }];
+  });
+  const fine = judged.filter((j) => !j.off).length;
+  if (judged.length < LEAST || fine < AGREE * judged.length) return null;
+  return { off: judged.filter((j) => j.off).map(({ id, at, want }) => ({ id, at, want })), stacks: true };
 }

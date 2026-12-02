@@ -67,12 +67,35 @@ export interface PullSnapshot {
 // where their spot is.
 export interface OutOfPosition {
   off: { id: number; at: number; want: number }[];
+  // Judged by stack (who stood with their own light party), not direction.
+  stacks?: boolean;
 }
 
-// A death's map, and who was out of position on it (null when not judged).
+// A mechanic where each pair pops its own orb of a set by order (ORB_RULES):
+// the reference orb (the tanks' big one) and the others, counted clockwise
+// from it, by role; the sets in the order they come (colours).
+export interface OrbRule {
+  mechanic: string;
+  reference: string;
+  orb: string;
+  order: string[];
+  sets: string[];
+}
+
+// Who didn't pop their own orb of a set (orbPops): the orb they popped (0
+// the reference, 1.. clockwise from it; null for none) and the one theirs.
+export interface OrbPops {
+  // The set's colour, when the rule names them.
+  set: string | null;
+  off: { id: number; popped: number | null; want: number }[];
+}
+
+// A death's map, and who was out of position on it: by the strategy's
+// picture (placing), or by the orbs they popped (orbs); null when not judged.
 export interface DeathMap {
   snapshot: PullSnapshot;
   placing: OutOfPosition | null;
+  orbs: OrbPops | null;
 }
 
 // What lowHpDeath needs to say why a player low on HP died.

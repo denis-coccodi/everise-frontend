@@ -24,6 +24,7 @@ export { clockSpots, clockVotes } from './lib/played-deaths-clock';
 export type {
   DeathCause,
   DeathMap,
+  OrbPops,
   OutOfPosition,
   PlayedDeath,
   PullSnapshot,
