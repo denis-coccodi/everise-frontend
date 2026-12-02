@@ -11,7 +11,9 @@ const FALL_MS = 5_000;
 // The last mechanic to hit a player is named this far back.
 const LAST_MS = 12_000;
 
-const noAttacker = (death: TimelineDeath) => death.action === null && death.source === null;
+// No attacker: FFLogs names none (source null), or only the environment
+// (source -1: a fall, the floor, leaving the arena).
+const noAttacker = (death: TimelineDeath) => death.action === null && (death.source === null || death.source === -1);
 // A hit of a mechanic: not a tick, not a plain auto-attack.
 const mechanicHits = (timeline: ReferencedTimeline, death: TimelineDeath, withinMs: number) => {
   const names = new Map(timeline.actions.map((a) => [a.id, a.name.toLowerCase()]));
@@ -100,9 +102,13 @@ export function noHitDeath(timeline: ReferencedTimeline, death: TimelineDeath): 
   const killedBy = death.action === null ? null : (names.get(death.action) ?? null);
   const last = mechanicHits(timeline, death, LAST_MS).at(-1);
   const lastName = last && names.get(last.action);
+  const lastHit =
+    lastName && last
+      ? ` The last mechanic to hit them was ${lastName}, ${Math.round((death.at - last.at) / 1000)} s before.`
+      : '';
   const reason =
     death.source === -1
-      ? 'Killed by the environment (a fall, or the floor): the log says no more.'
-      : `The log doesn't say what killed them.${lastName && last ? ` The last mechanic to hit them was ${lastName}, ${Math.round((death.at - last.at) / 1000)} s before.` : ''}`;
+      ? `Killed by the environment (a fall, or the floor): the log says no more.${lastHit}`
+      : `The log doesn't say what killed them.${lastHit}`;
   return { player: death.player, at: death.at, killedBy, cause: 'unknown', blame: [], reason };
 }
