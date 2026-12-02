@@ -561,7 +561,8 @@ describe('playedDeaths', () => {
     const fell = {
       ...base,
       damage: [...base.damage, ...towers, alone],
-      deaths: [{ at: 74_000, player: 5, action: null, source: null }],
+      // The environment's (FFLogs' source -1).
+      deaths: [{ at: 74_000, player: 5, action: null, source: -1 }],
     };
     // Not known to push (another fight): no fall assumed, the death unexplained.
     expect(deathsOf(fell)[0]).toMatchObject({ cause: 'unknown', blame: [] });
@@ -582,12 +583,13 @@ describe('playedDeaths', () => {
 
   it('reads the deaths with no attacker that end a lost pull as players leaving to restart it, blaming nobody', () => {
     // The pull ends at 2:00: 5 dies alone at 1:40, then 6, 7 and 8 leave the
-    // arena one after another in its last seconds.
+    // arena one after another in its last seconds. FFLogs gives such deaths
+    // to the environment (-1), older pulls kept none (null).
     const deaths = [100_000, 112_000, 115_000, 118_000].map((at, i) => ({
       at,
       player: 5 + i,
       action: null,
-      source: null,
+      source: i % 2 ? -1 : null,
     }));
     const [alone, ...left] = deathsOf(timeline({ deaths }));
     expect(alone.cause).toBe('unknown');
@@ -617,6 +619,11 @@ describe('playedDeaths', () => {
       'unknown',
       'Killed by the environment (a fall, or the floor): the log says no more.',
     ]);
+    // With the last mechanic to hit them, as for an unknown death.
+    const [named] = deathsOf(timeline({ deaths: [{ at: 38_000, player: 5, action: null, source: -1 }] }));
+    expect(named.reason).toBe(
+      'Killed by the environment (a fall, or the floor): the log says no more. The last mechanic to hit them was Big Raidwide, 8 s before.',
+    );
     expect([unknown.cause, unknown.blame]).toEqual(['unknown', []]);
   });
 });
