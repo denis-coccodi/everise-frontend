@@ -107,7 +107,7 @@ describe('playedDeaths', () => {
       [6, 'missedShare', [7, 8]],
     ]);
     expect(deaths[0].reason).toBe(
-      "Twin Stack (the 2nd time this pull, at 1:00) is shared by the whole party, but Player 7 (NIN) and Player 8 (NIN) weren't in it, so the 6 in it took more.",
+      "Twin Stack (the 2nd time this pull, at 1:00) is shared by the whole party, but Player 7 (NIN, R1) and Player 8 (NIN, R2) weren't in it, so the 6 in it took more.",
     );
   });
 
@@ -131,7 +131,7 @@ describe('playedDeaths', () => {
     });
     expect([death.cause, death.blame]).toEqual(['missedShare', [6, 8]]);
     expect(death.reason).toBe(
-      "Twin Stack (the 2nd time this pull, at 1:00) is taken by each light party in its own stack. Player 4 (WHM)'s stack (light party 2) was missing Player 6 (NIN) and Player 8 (NIN) (Player 8 (NIN) stood in the other stack; Player 6 (NIN) was in neither), so the 2 in it took more.",
+      "Twin Stack (the 2nd time this pull, at 1:00) is taken by each light party in its own stack. Player 4 (WHM, H2)'s stack (light party 2) was missing Player 6 (NIN, M2) and Player 8 (NIN, R2) (Player 8 (NIN, R2) stood in the other stack; Player 6 (NIN, M2) was in neither), so the 2 in it took more.",
     );
   });
 
@@ -198,7 +198,7 @@ describe('playedDeaths', () => {
     });
     expect([death.cause, death.blame]).toEqual(['shortfall', [1]]);
     expect(death.reason).toBe(
-      "A normal hit of Big Raidwide (the 3rd time this pull, at 0:30), but Reprisal wasn't up, as it usually is (from Player 1 (PLD)).",
+      "A normal hit of Big Raidwide (the 3rd time this pull, at 0:30), but Reprisal wasn't up, as it usually is (from Player 1 (PLD, MT)).",
     );
   });
 
@@ -235,7 +235,7 @@ describe('playedDeaths', () => {
     });
     expect([death.cause, death.blame]).toEqual(['missedShare', [6]]);
     expect(death.reason).toBe(
-      'Puddle (the 4th time this pull, at 1:10) is taken by 2, but only Player 5 (NIN) was in it, so they took more. Player 6 (NIN) usually takes it with them.',
+      'Puddle (the 4th time this pull, at 1:10) is taken by 2, but only Player 5 (NIN, M1) was in it, so they took more. Player 6 (NIN, M2) usually takes it with them.',
     );
   });
 
@@ -266,7 +266,7 @@ describe('playedDeaths', () => {
       );
       expect([death.cause, death.blame]).toEqual(['missedShare', [7]]);
       expect(death.reason).toBe(
-        "Puddle (the 4th time this pull, at 1:10) is theirs to take with Player 7 (NIN) by the strategy, but Player 7 (NIN) wasn't in it, so they took more.",
+        "Puddle (the 4th time this pull, at 1:10) is theirs to take with Player 7 (NIN, R1) by the strategy, but Player 7 (NIN, R1) wasn't in it, so they took more.",
       );
     });
 
@@ -307,7 +307,7 @@ describe('playedDeaths', () => {
       const lone = deaths.find((d) => d.player === 5);
       expect(lone).toMatchObject({ cause: 'missedShare', blame: first?.blame });
       expect(lone?.reason).toContain('by the strategy, who was already dead, so they took it alone.');
-      expect(lone?.reason).toContain("Blamed as Player 7 (NIN)'s death at 1:06.");
+      expect(lone?.reason).toContain("Blamed as Player 7 (NIN, R1)'s death at 1:06.");
     });
   });
 
@@ -344,7 +344,7 @@ describe('playedDeaths', () => {
       [6, 'missedShare', [7, 8]],
     ]);
     expect(deaths[0].reason).toBe(
-      "Explosion (at 1:06) only comes when something was missed (it's in none of the clears): Player 7 (NIN) and Player 8 (NIN) are usually in Puddle (the 3rd time this pull, at 1:00), and weren't.",
+      "Explosion (at 1:06) only comes when something was missed (it's in none of the clears): Player 7 (NIN, R1) and Player 8 (NIN, R2) are usually in Puddle (the 3rd time this pull, at 1:00), and weren't.",
     );
   });
 

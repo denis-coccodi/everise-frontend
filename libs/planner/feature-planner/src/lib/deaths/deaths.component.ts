@@ -64,7 +64,8 @@ export class DeathsComponent {
   protected readonly party = computed(() =>
     (this.store.pull.hasValue() ? this.store.pull.value().players : []).map((p) => ({
       id: p.id,
-      name: this.name(p.id),
+      // Without their spot: it's what's picked here.
+      name: `${p.name}${p.job ? ` (${p.job})` : ''}`,
     })),
   );
 
@@ -78,15 +79,17 @@ export class DeathsComponent {
     const knockbacks = (fight && KNOCKBACKS[fight.key]) || [];
     return playedDeaths(pull.value(), catalog.value(), this.spots(), partnersOf, knockbacks);
   });
-  private readonly names = computed(
-    () =>
-      new Map(
-        (this.store.pull.hasValue() ? this.store.pull.value().players : []).map((p) => [
-          p.id,
-          `${p.name}${p.job ? ` (${p.job})` : ''}`,
-        ]),
-      ),
-  );
+  // Each player as the section names them: "Jeros Triskel (PCT, R1)", their
+  // name, job and spot.
+  private readonly names = computed(() => {
+    const players = this.store.pull.hasValue() ? this.store.pull.value().players : [];
+    return new Map(
+      players.map((p) => {
+        const about = [p.job, this.spots()[p.id]].filter(Boolean).join(', ');
+        return [p.id, `${p.name}${about ? ` (${about})` : ''}`];
+      }),
+    );
+  });
   // Who was blamed how often, most first: deaths in a wipe already under way
   // only repeat the blame of the one that started it, so they don't count.
   protected readonly tally = computed(() => {
@@ -146,18 +149,14 @@ export class DeathsComponent {
     return shots;
   });
 
-  // Who was already dead when each player died: their name and spot.
+  // Who was already dead when each player died: their name, job and spot.
   protected readonly alreadyDead = computed(() => {
     const dead = new Map<PlayedDeath, string>();
     if (!this.store.pull.hasValue()) return dead;
     const pull = this.store.pull.value();
     for (const d of this.deaths()) {
       const before = deadAt(pull, d.at).filter((id) => id !== d.player);
-      const named = before.map((id) => {
-        const p = pull.players.find((x) => x.id === id);
-        const spot = this.spots()[id];
-        return `${p?.name ?? 'someone'}${spot ? ` (${spot})` : ''}`;
-      });
+      const named = before.map((id) => this.name(id));
       if (named.length) dead.set(d, named.join(', '));
     }
     return dead;

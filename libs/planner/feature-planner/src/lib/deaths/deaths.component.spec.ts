@@ -18,12 +18,13 @@ describe('DeathsComponent', () => {
     const deaths = [...page.querySelectorAll('#planner-deaths .death')];
     expect(deaths).toHaveLength(1);
     expect(deaths[0].querySelector('.time')?.textContent).toBe('3:20');
-    expect(deaths[0].querySelector('.who')?.textContent).toBe('Heal Main (SCH)');
+    // Their name, job and spot.
+    expect(deaths[0].querySelector('.who')?.textContent).toBe('Heal Main (SCH, H1)');
     expect(deaths[0].querySelector('.reason')?.textContent?.trim()).toBeTruthy();
     expect(deaths[0].querySelector('.blame')?.textContent).toContain('To blame');
   });
 
-  it('names who was already dead when a player died, with their spot', async () => {
+  it('names who was already dead when a player died, with their job and spot', async () => {
     const timeline = pullTimeline();
     // The tank dies at 1:40, never raised; the scholar at 3:20.
     const { page } = await renderPull({
@@ -34,7 +35,7 @@ describe('DeathsComponent', () => {
 
     expect(deaths[0].querySelector('.dead')).toBeNull();
     expect(deaths[1].querySelector('.dead')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Already dead Tank Main (MT)',
+      'Already dead Tank Main (PLD, MT)',
     );
   });
 
