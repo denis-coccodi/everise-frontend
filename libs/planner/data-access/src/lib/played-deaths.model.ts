@@ -88,6 +88,8 @@ export interface OrbPops {
   // The set's colour, when the rule names them.
   set: string | null;
   off: { id: number; popped: number | null; want: number }[];
+  // Each player judged, by their own orb.
+  want: Record<number, number>;
 }
 
 // A death's map, and who was out of position on it: by the strategy's

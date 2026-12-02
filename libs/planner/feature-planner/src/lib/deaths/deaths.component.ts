@@ -19,6 +19,7 @@ import {
   playedDeaths,
   pullClock,
   deathMap,
+  mechanicOf,
   placingText,
 } from '@everise/planner/data-access';
 import { DeathSnapshotComponent } from '../death-snapshot/death-snapshot.component';
@@ -77,7 +78,11 @@ export class DeathsComponent {
     const partnersOf =
       fight && strategy ? (attack: string, spot: Spot) => strategyPartners(fight, strategy, attack, spot) : undefined;
     const knockbacks = (fight && KNOCKBACKS[fight.key]) || [];
-    return playedDeaths(pull.value(), catalog.value(), this.spots(), partnersOf, knockbacks);
+    // Who was out of position at each death counts in its blame.
+    const spots = this.spots();
+    const placingOf = (d: PlayedDeath) =>
+      deathMap(pull.value(), d, fight && strategy && mechanicOf(fight, strategy, d, spots), fight, strategy, spots);
+    return playedDeaths(pull.value(), catalog.value(), spots, partnersOf, knockbacks, placingOf);
   });
   // Each player as the section names them: "Jeros Triskel (PCT, R1)", their
   // name, job and spot.
@@ -124,10 +129,8 @@ export class DeathsComponent {
     if (!fight || !strategy) return guides;
     for (const d of this.deaths()) {
       // A debuff's mechanic when the strategy doesn't name the debuff itself.
-      const spot = this.spots()[d.player];
-      const guide =
-        (d.killedBy && deathGuide(fight, strategy, d.killedBy, spot)) ||
-        (d.debuffFrom && deathGuide(fight, strategy, d.debuffFrom, spot));
+      const mechanic = mechanicOf(fight, strategy, d, this.spots());
+      const guide = mechanic && deathGuide(fight, strategy, mechanic, this.spots()[d.player]);
       if (guide) guides.set(d, guide);
     }
     return guides;
