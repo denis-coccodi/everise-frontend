@@ -14,6 +14,9 @@ export interface SpotStrategy {
   party?: number;
   description?: ByVariant;
   imageUrl?: StrategyPicture;
+  // Where the picture marks the spot: circles as x, y and radius, in
+  // hundredths of the picture (its middle at 50, 50).
+  mask?: { circles?: number[][] };
 }
 
 export interface MechanicStrategy {

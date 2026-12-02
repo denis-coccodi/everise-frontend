@@ -48,12 +48,20 @@
                   <span class="cause">{{ causes[d.cause] }}</span>
                 </p>
                 <p class="reason">{{ d.reason }}</p>
+                @let guide = guides().get(d);
+                @let map = maps().get(d);
+                @let shot = map?.snapshot;
                 <p class="blame"><span class="label">To blame</span> {{ blameOf(d) }}</p>
                 @if (alreadyDead().get(d); as dead) {
                   <p class="dead"><span class="label">Already dead</span> {{ dead }}</p>
                 }
-                @let guide = guides().get(d);
-                @let shot = snapshots().get(d);
+                @if (map && map.placing; as placed) {
+                  @if (placed.off.length) {
+                    <p class="off"><span class="label">Out of position</span> {{ offText(map) }}</p>
+                  } @else {
+                    <p class="off"><span class="label">Positions</span> Everyone stood where the strategy puts them.</p>
+                  }
+                }
                 @if (guide || shot) {
                   <div class="guide">
                     <!-- The strategy's picture beside where everyone stood, to compare. -->
@@ -62,7 +70,12 @@
                         <img class="picture" [src]="pictureUrl(picture)" [alt]="guide?.mechanic" loading="lazy" />
                       }
                       @if (shot) {
-                        <cdt-planner-death-snapshot [snapshot]="shot" [spots]="spots()" [died]="d.player" />
+                        <cdt-planner-death-snapshot
+                          [snapshot]="shot"
+                          [spots]="spots()"
+                          [died]="d.player"
+                          [off]="offIds(map)"
+                        />
                       }
                     </div>
                     @if (guide) {

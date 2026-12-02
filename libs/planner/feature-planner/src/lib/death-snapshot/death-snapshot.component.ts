@@ -19,6 +19,8 @@ export class DeathSnapshotComponent {
   readonly snapshot = input.required<PullSnapshot>();
   readonly spots = input.required<Spots>();
   readonly died = input.required<number>();
+  // The players not where the strategy puts their spot: ringed.
+  readonly off = input<number[]>([]);
 
   // The square drawn, around the arena's centre.
   protected readonly area = computed(() => {

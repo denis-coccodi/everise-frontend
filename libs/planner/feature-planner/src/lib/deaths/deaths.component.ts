@@ -2,16 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { API_URL } from '@everise/core/http-client';
 import { FieldComponent, InputComponent } from '@everise/ui/components';
 import {
-  DeathCause,
   DeathGuide,
   KNOCKBACKS,
-  NEW_NORTH,
   PlannerStore,
   StrategiesStore,
   deathGuide,
   strategyPartners,
   PlayedDeath,
-  PullSnapshot,
+  DeathMap,
   Spot,
   Spots,
   autoSpots,
@@ -20,11 +18,13 @@ import {
   deadAt,
   playedDeaths,
   pullClock,
-  snapshotAt,
+  deathMap,
+  placingText,
 } from '@everise/planner/data-access';
 import { DeathSnapshotComponent } from '../death-snapshot/death-snapshot.component';
 import { readFold, saveFold } from '../fold-state';
 import { SpotsComponent } from '../spots/spots.component';
+import { CAUSES } from './death-causes';
 import { readSpots, saveSpots } from './spots-state';
 
 // The pull's deaths as they were played, before any replanning: when each
@@ -133,21 +133,28 @@ export class DeathsComponent {
     return guides;
   });
 
-  // Where everyone stood when the hit that killed each player landed, with
-  // the enemies then (orbs where they popped), turned to the mechanic's new
-  // north where the fight has one (NEW_NORTH).
-  protected readonly snapshots = computed(() => {
-    const shots = new Map<PlayedDeath, PullSnapshot>();
-    if (!this.store.pull.hasValue()) return shots;
+  // Each death's map, turned to its mechanic's new north, and who was out of
+  // position on it (deathMap).
+  protected readonly maps = computed(() => {
+    const maps = new Map<PlayedDeath, DeathMap>();
+    if (!this.store.pull.hasValue()) return maps;
     const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
+    const strategy = this.strategies.strategy();
     for (const d of this.deaths()) {
-      const mechanic = this.guides().get(d)?.mechanic;
-      const north = (fight && mechanic && NEW_NORTH[fight.key]?.[mechanic]) || null;
-      const shot = snapshotAt(this.store.pull.value(), d.hitAt ?? d.at, north);
-      if (shot) shots.set(d, shot);
+      const mechanic = this.guides().get(d)?.mechanic ?? null;
+      const map = deathMap(this.store.pull.value(), d, mechanic, fight, strategy, this.spots());
+      if (map) maps.set(d, map);
     }
-    return shots;
+    return maps;
   });
+
+  protected offIds(map: DeathMap | undefined) {
+    return map?.placing?.off.map((o) => o.id) ?? [];
+  }
+
+  protected offText(map: DeathMap) {
+    return placingText(map, (id) => this.name(id), this.spots());
+  }
 
   // Who was already dead when each player died: their name, job and spot.
   protected readonly alreadyDead = computed(() => {
@@ -184,14 +191,3 @@ export class DeathsComponent {
 
 // Where the browser keeps whether the section was left open.
 const FOLD_KEY = 'planner.deaths';
-
-// Each cause in a word or two, for the list.
-const CAUSES: Record<DeathCause, string> = {
-  failed: 'Failed the mechanic',
-  missedShare: 'Others missed a share',
-  earlierMistake: 'Earlier mistake',
-  shortfall: 'Not enough HP or mitigation',
-  wipe: 'Enrage',
-  cascade: 'Wipe under way',
-  unknown: 'Unknown',
-};

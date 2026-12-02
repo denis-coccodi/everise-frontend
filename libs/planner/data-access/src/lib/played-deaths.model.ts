@@ -62,6 +62,19 @@ export interface PullSnapshot {
   north: string | null;
 }
 
+// The players not where the strategy's picture puts their spot when a death's
+// hit landed, as clock hours (12 at the map's top): where they were, and
+// where their spot is.
+export interface OutOfPosition {
+  off: { id: number; at: number; want: number }[];
+}
+
+// A death's map, and who was out of position on it (null when not judged).
+export interface DeathMap {
+  snapshot: PullSnapshot;
+  placing: OutOfPosition | null;
+}
+
 // What lowHpDeath needs to say why a player low on HP died.
 export interface LowHpDeath {
   timeline: ReferencedTimeline;

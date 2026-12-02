@@ -9,6 +9,9 @@ import type {
 import type { Spot } from './played-deaths.model';
 import { STRATEGY_ALIASES } from './strategy-aliases';
 
+// A mark this close to the picture's middle (hundredths) has no direction.
+const MARK_MIDDLE = 8;
+
 // Each spot as wtfdig names it: a role, in light party 1 or 2.
 const ROLE_OF: Record<Spot, [string, number]> = {
   MT: ['Tank', 1],
@@ -69,6 +72,28 @@ export function strategyPartners(fight: WtfdigFight, strategyName: string, attac
     return text(theirs?.description, strategy.stratName) === guide.spot;
   });
   return partners.length ? partners : null;
+}
+
+// Each spot's direction in a mechanic (radians clockwise from the top, as
+// the picture is drawn), where the strategy's picture marks it; marks near
+// the picture's middle (no direction to tell) are left out. The pictures
+// aren't to scale, but their directions hold. Null when it marks none.
+export function spotDirections(
+  fight: WtfdigFight,
+  strategyName: string,
+  mechanicName: string,
+): Partial<Record<Spot, number>> | null {
+  const strategy = fight.strategies.find((s) => s.stratName === strategyName) ?? fight.strategies[0];
+  const mechanic = strategy && mechanicsOf(strategy).find((m) => m.mechanic === mechanicName);
+  const directions: Partial<Record<Spot, number>> = {};
+  for (const spot of Object.keys(ROLE_OF) as Spot[]) {
+    const [role, party] = ROLE_OF[spot];
+    const circle = mechanic?.strats?.find((s) => s.role === role && s.party === party)?.mask?.circles?.[0];
+    if (circle && Math.hypot(circle[0] - 50, circle[1] - 50) >= MARK_MIDDLE) {
+      directions[spot] = Math.atan2(circle[0] - 50, -(circle[1] - 50));
+    }
+  }
+  return Object.keys(directions).length ? directions : null;
 }
 
 // The strategy's mechanics in order: where a phase has several sets (a
