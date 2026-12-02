@@ -12,6 +12,9 @@ export const EXTREME_ALIASES: Record<string, StrategyAlias[]> = {
     { attacks: ['Spikesicle', 'Sphere Shatter'], mechanic: 'Spikesicle / Dodge', uses: [1] },
     { attacks: ['Calamitous Echo'], mechanic: 'Adds / Calamitous Cry' },
     { attacks: ['Ruinfall'], mechanic: 'Thunder Phase / Knockback Tower' },
+    // Mountain Fire's tank tower left unsoaked: it explodes on the party and
+    // leaves a burn (the community wiki's guide; the wipes' deaths come then).
+    { attacks: ['Unmitigated Explosion', 'Burns'], mechanic: 'Fire Phase / Mountain Fire' },
   ],
   // Zoraal Ja (Extreme): from cactbot's timeline and triggers (its notes name
   // the punishments) and wtfdig's phases.
@@ -59,6 +62,12 @@ export const EXTREME_ALIASES: Record<string, StrategyAlias[]> = {
     { attacks: ["Escelons' Fall"], mechanic: "Escelons' Fall 2 / Witch Hunt", uses: [2, 3] },
     { attacks: ['Alexandrian Banish II'], mechanic: "Escelons' Fall 2 / Donut + Stacks" },
     { attacks: ['Bud of Valor', 'Emblazon'], mechanic: 'Bloom 3 / Towers' },
+    // The towers' Explosion is its 5th time (the opening towers and the adds'
+    // come first); a tower left unsoaked or connected hits everyone.
+    { attacks: ['Explosion'], mechanic: 'Bloom 3 / Towers', uses: [5] },
+    { attacks: ['Unmitigated Explosion'], mechanic: 'Bloom 3 / Towers', uses: [1] },
+    // Banish III: the stack shared on the rose tiles' empty slices.
+    { attacks: ['Alexandrian Banish III'], mechanic: 'Bloom 4 / Thorns' },
     { attacks: ['Encircling Thorns'], mechanic: 'Bloom 4 / Thorns' },
     { attacks: ['Holy Hazard', 'Valorous Ascension'], mechanic: 'Bloom 6 / Towers' },
   ],
@@ -139,5 +148,8 @@ export const EXTREME_ALIASES: Record<string, StrategyAlias[]> = {
     // Nothing (two orbs, a light party behind each tank), Great Return to
     // Nothing (one, both tanks in front).
     { attacks: ['Return to Nothing', 'Great Return to Nothing'], mechanic: 'Tethers/Wild Charge' },
+    // The intermission's adds: their Self-Destruct and their buff (Enhanced
+    // Vitality III) when left alive (the wipes' deaths come then).
+    { attacks: ['Self-Destruct', 'Enhanced Vitality III'], mechanic: 'Intermission / Adds' },
   ],
 };

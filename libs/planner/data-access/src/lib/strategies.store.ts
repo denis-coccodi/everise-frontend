@@ -1,7 +1,7 @@
 import { computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { patchState, signalStore, withComputed, withMethods, withProps, withState } from '@ngrx/signals';
-import { of } from 'rxjs';
+import { map, of } from 'rxjs';
 import { PlannerService } from './planner.service';
 import { PlannerStore } from './planner.store';
 
@@ -17,9 +17,17 @@ export const StrategiesStore = signalStore(
       const encounter = planner.picked()?.encounterId;
       return index.hasValue() && encounter !== undefined ? (index.value()?.encounters[encounter] ?? null) : null;
     });
+    // The fight, with the pull's encounter on it (an alias may hold for one
+    // encounter only, where a fight has several: M12S's two halves).
     const fight = rxResource({
-      params: computed(() => fightKey() ?? undefined),
-      stream: ({ params }) => (params ? service.strategyFight(params) : of(null)),
+      params: computed(() => {
+        const key = fightKey();
+        return key ? { key, encounter: planner.picked()?.encounterId } : undefined;
+      }),
+      stream: ({ params }) =>
+        params
+          ? service.strategyFight(params.key).pipe(map((f) => f && { ...f, encounter: params.encounter }))
+          : of(null),
     });
     return { fightKey, fight: fight.asReadonly() };
   }),
