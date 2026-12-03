@@ -68,6 +68,9 @@ export const EXTREME_ALIASES: Record<string, StrategyAlias[]> = {
     { attacks: ['Unmitigated Explosion'], mechanic: 'Bloom 3 / Towers', uses: [1] },
     // Banish III: the stack shared on the rose tiles' empty slices.
     { attacks: ['Alexandrian Banish III'], mechanic: 'Bloom 4 / Thorns' },
+    // Its 2nd time (of 3, minutes apart): a point-blank AoE on every player as
+    // the 4th Bloom's roses (Emblazon) land, where each stands to drop theirs.
+    { attacks: ['Alexandrian Thunder III'], mechanic: 'Bloom 4 / Roses', uses: [2] },
     { attacks: ['Encircling Thorns'], mechanic: 'Bloom 4 / Thorns' },
     { attacks: ['Holy Hazard', 'Valorous Ascension'], mechanic: 'Bloom 6 / Towers' },
   ],
