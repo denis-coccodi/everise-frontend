@@ -21,6 +21,8 @@ const USUALLY_TOGETHER = 0.6;
 const SET_GAP_MS = 2_500;
 // A punishment comes this soon after the mechanic that was missed.
 const PUNISHED_WITHIN_MS = 12_000;
+// The hit that gave a Vulnerability Up can land this long after it starts.
+const LATE_HIT_MS = 2_000;
 
 const VULNERABILITY = /vulnerability up/i;
 
@@ -287,13 +289,28 @@ export function vulnerabilityBefore(
     (s) => s.target === hit.target && vulnerable(s.status) && s.from < hit.at - SAME_USE_MS && s.to >= hit.at,
   );
   if (!span) return null;
-  const from = timeline.damage
+  const near = timeline.damage
     .filter((h) => h.target === hit.target && !h.tick && Math.abs(h.at - span.from) <= SAME_USE_MS)
     .at(-1);
+  // Not another enemy's hit then, when the one that gave it hit them later
+  // (Feather Ray's Water III lands about 1.5 s after its Vulnerability Up).
+  const late = (h: TimelineHit) => h.at >= span.from && h.at - span.from <= LATE_HIT_MS && h.at < hit.at;
+  const from =
+    span.source === null || near?.source === span.source
+      ? near
+      : (timeline.damage.find((h) => h.target === hit.target && !h.tick && h.source === span.source && late(h)) ??
+        near);
   if (!from) return null;
   const uses = timeline.damage.filter((h) => h.action === from.action && !h.tick);
+  // (Started with the hit, or by its enemy shortly before it landed.)
   const gaveIt = (h: TimelineHit) =>
-    timeline.auras.some((s) => s.target === h.target && vulnerable(s.status) && Math.abs(s.from - h.at) <= SAME_USE_MS);
+    timeline.auras.some(
+      (s) =>
+        s.target === h.target &&
+        vulnerable(s.status) &&
+        (Math.abs(s.from - h.at) <= SAME_USE_MS ||
+          (s.source === h.source && s.from <= h.at && h.at - s.from <= LATE_HIT_MS)),
+    );
   return { from, designed: uses.length >= 2 && uses.every(gaveIt) };
 }
 

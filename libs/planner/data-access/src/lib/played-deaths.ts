@@ -24,6 +24,7 @@ import { playerNames } from './played-deaths-names';
 import { passedTetherDeath, tankTetherDeath } from './played-deaths-tethers';
 import { curseExplosionDeath } from './played-deaths-explosions';
 import { wildChargeDeath } from './played-deaths-charges';
+import { vulnerableDeath } from './played-deaths-bystander';
 import type { DeathMap, PlayedDeath, Spot, Spots } from './played-deaths.model';
 import { pullClock } from './pull-time';
 
@@ -239,13 +240,10 @@ export function playedDeaths(
 
     const vulnerability = vulnerabilityBefore(played, hit);
     const earlier = vulnerability && actionName.get(vulnerability.from.action);
-    if (vulnerability && !vulnerability.designed) {
-      return {
-        ...base,
-        cause: 'earlierMistake',
-        blame: [player],
-        reason: `${attack} was lethal because of the Vulnerability Up they got from ${earlier && mechanicLabel(played, earlier, vulnerability.from.at)}, an earlier mistake.`,
-      };
+    if (vulnerability) {
+      const label = `${earlier && mechanicLabel(played, earlier, vulnerability.from.at)}`;
+      const read = vulnerableDeath(played, player, vulnerability, attack, label, who);
+      if (read) return { ...base, ...read };
     }
 
     // Killed by a Pyretic-style debuff (it hurts whoever moves while it's on).
