@@ -2,11 +2,13 @@ import type { TimelineHit } from '@everise/core/api-types';
 import type { ReferencedTimeline } from '@everise/planner/scheduler';
 
 // Why a player died in a pull as it was played (before any replanning).
-// - failed: they failed the mechanic themselves (a hit far bigger than usual).
+// - failed: they failed the mechanic themselves (a hit far bigger than usual),
+//   or another player's failure hit them (a curse set off next to them).
 // - missedShare: a hit the party shares (a stack) had players missing, so
 //   the ones in it took more; the missing ones are to blame.
 // - earlierMistake: a Vulnerability Up from an earlier failure made a normal
-//   hit lethal, or a tether passed on by its holder's death killed them.
+//   hit lethal, a tether passed on by its holder's death killed them, or
+//   another player's explosion left them too low for their own.
 // - shortfall: a normal hit, but too little HP or mitigation.
 // - wipe: an enrage, or a raidwide nobody survives.
 // - cascade: the party was already going down; blamed like the death that
