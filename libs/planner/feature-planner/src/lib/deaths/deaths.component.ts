@@ -83,7 +83,14 @@ export class DeathsComponent {
     // Who was out of position at each death counts in its blame.
     const spots = this.spots();
     const placingOf = (d: PlayedDeath) =>
-      deathMap(pull.value(), d, fight && strategy ? guideOf(fight, strategy, d, spots) : null, fight, strategy, spots);
+      deathMap(
+        pull.value(),
+        d,
+        fight && strategy ? guideOf(fight, strategy, d, spots, pull.value()) : null,
+        fight,
+        strategy,
+        spots,
+      );
     return playedDeaths(pull.value(), catalog.value(), spots, partnersOf, knockbacks, placingOf);
   });
   // Each player as the section names them: "Jeros Triskel (PCT, R1)", their
@@ -129,9 +136,10 @@ export class DeathsComponent {
     const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
     const strategy = this.strategies.strategy();
     const guides = new Map<PlayedDeath, DeathGuide>();
-    if (!fight || !strategy) return guides;
+    if (!fight || !strategy || !this.store.pull.hasValue()) return guides;
+    const pull = this.store.pull.value();
     for (const d of this.deaths()) {
-      const guide = guideOf(fight, strategy, d, this.spots());
+      const guide = guideOf(fight, strategy, d, this.spots(), pull);
       if (guide) guides.set(d, guide);
     }
     return guides;

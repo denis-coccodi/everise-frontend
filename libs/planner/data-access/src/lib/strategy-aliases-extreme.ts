@@ -108,6 +108,9 @@ export const EXTREME_ALIASES: Record<string, StrategyAlias[]> = {
     { attacks: ["Wyvern's Ouroblade", 'Wild Energy'], mechanic: 'Half Room + Spread / Spreads' },
     { attacks: ['Steeltail Thrust', 'Chainblade Charge'], mechanic: 'Tail + Stack / Stack' },
     { attacks: ['Aetheric Resonance', 'Guardian Resonance'], mechanic: 'Towers / Towers' },
+    // Comes a second after the towers and hits nobody in a kill: their
+    // punishment.
+    { attacks: ['Greater Resonance'], mechanic: 'Towers / Towers' },
     { attacks: ["Wyvern's Radiance"], mechanic: 'Exas + Spreads / Exaflares' },
     { attacks: ['Clamorous Chase'], mechanic: 'Limit Cut / 1 To 4' },
     { attacks: ["Wyvern's Vengeance"], mechanic: 'Exalines / Exalines (Middle to Edge)' },
@@ -151,5 +154,7 @@ export const EXTREME_ALIASES: Record<string, StrategyAlias[]> = {
     // The intermission's adds: their Self-Destruct and their buff (Enhanced
     // Vitality III) when left alive (the wipes' deaths come then).
     { attacks: ['Self-Destruct', 'Enhanced Vitality III'], mechanic: 'Intermission / Adds' },
+    // The Protective Shadow add's tank cleave (cactbot: tankCleave).
+    { attacks: ['Weight of Nothing'], mechanic: 'Intermission / Adds' },
   ],
 };

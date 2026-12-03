@@ -1,4 +1,5 @@
-import { deathGuide, picturePath, strategyPartners } from './fight-strategy';
+import type { PullTimeline } from '@everise/core/api-types';
+import { castsBefore, deathGuide, picturePath, strategyPartners } from './fight-strategy';
 import type { WtfdigFight } from './fight-strategy.model';
 
 const fight: WtfdigFight = {
@@ -91,6 +92,45 @@ describe('deathGuide', () => {
     expect(guide(104)?.mechanic).toBe('Debuffs');
     expect(guide(105)?.mechanic).toBe('Elements');
     expect(guide()).toBeNull();
+  });
+
+  it('takes the alias of the cast that came last before the hit, and none before any came', () => {
+    const m8s: WtfdigFight = {
+      ...fight,
+      key: 'm8s',
+      strategies: [
+        {
+          ...fight.strategies[0],
+          strats: [
+            {
+              phaseName: 'Eminent + Revolutionary Reign',
+              mechs: [
+                { mechanic: 'Eminent', description: 'Behind the boss' },
+                { mechanic: 'Revolutionary', description: 'Far away' },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    // Eminent Reign at 40 s, Revolutionary Reign at 160 s.
+    const timeline = {
+      actions: [
+        { id: 1, name: 'Eminent Reign' },
+        { id: 2, name: 'Revolutionary Reign' },
+      ],
+      enemyCasts: [
+        { at: 40_000, source: 9, target: -1, action: 1, castMs: 0 },
+        { at: 160_000, source: 9, target: -1, action: 2, castMs: 0 },
+      ],
+    } as unknown as PullTimeline;
+    const guide = (at: number) =>
+      deathGuide(m8s, 'hector', "Wolves' Reign", 'MT', undefined, castsBefore(timeline, at))?.mechanic;
+    expect(guide(45_000)).toBe('Eminent');
+    expect(guide(165_000)).toBe('Revolutionary');
+    expect(guide(10_000)).toBeUndefined();
+    // Without the pull's casts, no guess either.
+    expect(deathGuide(m8s, 'hector', "Wolves' Reign", 'MT')).toBeNull();
   });
 
   it("gives nothing for an attack the strategy doesn't name: no guess", () => {
