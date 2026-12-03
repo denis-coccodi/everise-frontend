@@ -23,6 +23,7 @@ import { strayHit } from './played-deaths-stray';
 import { playerNames } from './played-deaths-names';
 import { passedTetherDeath, tankTetherDeath } from './played-deaths-tethers';
 import { curseExplosionDeath } from './played-deaths-explosions';
+import { wildChargeDeath } from './played-deaths-charges';
 import type { DeathMap, PlayedDeath, Spot, Spots } from './played-deaths.model';
 import { pullClock } from './pull-time';
 
@@ -117,6 +118,8 @@ export function playedDeaths(
     if (passed) return { ...base, ...passed };
     const exploded = curseExplosionDeath(played, player, { at: hit.at, name }, attack, list);
     if (exploded) return { ...base, ...exploded };
+    const charged = wildChargeDeath(played, player, { at: hit.at, name }, attack, aliveIds(hit.at - SAME_USE_MS), list);
+    if (charged) return { ...base, ...charged };
 
     // A punishment for a missed mechanic (an unsoaked tower): the players
     // missing from that mechanic are to blame, not the ones it killed.
