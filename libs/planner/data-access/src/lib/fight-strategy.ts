@@ -1,6 +1,7 @@
 import type { PullTimeline } from '@everise/core/api-types';
 import type {
   ByVariant,
+  CastsBefore,
   DeathGuide,
   FightStrategy,
   MechanicStrategy,
@@ -128,9 +129,6 @@ export function spotWords(
 
 const strategyOf = (fight: WtfdigFight, name: string) =>
   fight.strategies.find((s) => s.stratName === name) ?? fight.strategies[0];
-
-// When each enemy cast last came before a hit, by name (castsBefore).
-export type CastsBefore = ReadonlyMap<string, number>;
 
 // The time each enemy cast last came at or before `at`, by name: what an
 // alias's `after` is checked against.

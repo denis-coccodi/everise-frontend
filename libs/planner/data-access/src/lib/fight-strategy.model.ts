@@ -89,3 +89,6 @@ export interface StrategyAlias {
   // `after`, the one whose cast came last before the hit holds.
   after?: string[];
 }
+
+// When each enemy cast last came before a hit, by name (castsBefore).
+export type CastsBefore = ReadonlyMap<string, number>;
