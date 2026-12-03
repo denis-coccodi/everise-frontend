@@ -10,4 +10,8 @@ export const TANK_TETHERS: readonly string[] = [
   // cleave around them (Hector's guide). 8 of its 11 deaths on 19 wipes were
   // non-tanks.
   'Regicidal Rage',
+  // The Tyrant (M11S): in Meteorain, portals tether the meteors and "have
+  // your tanks positioned to pick up these tethers" (Hector's guide); a Bard
+  // took one in place of the second tank and died to it.
+  'Foregone Fatality',
 ];
