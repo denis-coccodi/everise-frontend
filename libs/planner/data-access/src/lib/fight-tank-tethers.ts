@@ -5,4 +5,9 @@ export const TANK_TETHERS: readonly string[] = [
   // Zelenia (EX4): two non-tanks get a tether that ends in a conal tank
   // buster (Icy Veins: "need to be picked up by tanks").
   'Specter of the Lost',
+  // Zoraal Ja (EX2): two tank buster tethers that "need to be picked up by
+  // both tanks", who take them to a quadrant apart from the party as they
+  // cleave around them (Hector's guide). 8 of its 11 deaths on 19 wipes were
+  // non-tanks.
+  'Regicidal Rage',
 ];
