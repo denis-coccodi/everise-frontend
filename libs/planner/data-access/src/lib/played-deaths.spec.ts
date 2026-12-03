@@ -111,6 +111,28 @@ describe('playedDeaths', () => {
     );
   });
 
+  it('blames a short stack like the wipe under way once half the party is down', () => {
+    const base = timeline();
+    const everyone = [1, 2, 3, 4, 5, 6, 7, 8].map((p) => hit(30_000, p, STACK));
+    const puddles = [3, 4, 5, 6].map((p) => hit(35_000 + p * 1_000, p, PUDDLE, { unmitigated: 50_000 }));
+    const failed = hit(50_000, 1, PUDDLE, { unmitigated: 700_000, amount: 700_000, overkill: 560_000 });
+    const after = [2, 3, 4].map((p, i) => hit(52_000 + i * 1_000, p, RAIDWIDE, { amount: 50_000, overkill: 10_000 }));
+    // 4 of 8 dead: 5 takes the stack alone, the others too far to come.
+    const alone = hit(60_000, 5, STACK, { amount: 400_000, unmitigated: 450_000, overkill: 260_000 });
+    const deaths = deathsOf({
+      ...base,
+      damage: [...base.damage, ...everyone, ...puddles, failed, ...after, alone],
+      deaths: [
+        { at: 51_000, player: 1, action: PUDDLE, source: 13 },
+        ...[2, 3, 4].map((player, i) => ({ at: 52_500 + i * 1_000, player, action: RAIDWIDE, source: 13 })),
+        { at: 61_000, player: 5, action: STACK, source: 13 },
+      ],
+    });
+    const last = deaths.at(-1);
+    expect(last).toMatchObject({ player: 5, cause: 'cascade' });
+    expect(last?.blame.filter((p) => p > 5)).toEqual([]);
+  });
+
   it('blames the light party members missing from a short light-party stack', () => {
     // Spots in party order: MT 1, OT 2, H1 3, H2 4, M1 5, M2 6, and 7, 8 as
     // R1, R2. Light party 1 is 1, 3, 5, 7; light party 2 is 2, 4, 6, 8.

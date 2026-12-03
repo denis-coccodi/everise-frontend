@@ -11,7 +11,8 @@ import type { ReferencedTimeline } from '@everise/planner/scheduler';
 //   another player's explosion left them too low for their own.
 // - shortfall: a normal hit, but too little HP or mitigation.
 // - wipe: an enrage, or a raidwide nobody survives.
-// - cascade: the party was already going down; blamed like the death that
+// - cascade: the party was already going down (a missed share then too, with
+//   too few left to share it); blamed like the death that
 //   started it.
 // - reset: they left the arena to restart a lost pull (no attacker, in its
 //   last seconds, with others).
