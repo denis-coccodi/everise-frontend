@@ -60,10 +60,13 @@ describe('wildChargeDeath', () => {
     expect(both?.blame).toEqual([1, 2]);
   });
 
-  it('puts it on a player who stood out in front of their line on their own', () => {
+  it('puts it on a player who stood far out towards the charge, even with the tank beside them', () => {
     const d = death(pull([hit(3, 98.5, 92.5), ...north.slice(1), ...east]), 3);
     expect([d?.cause, d?.blame]).toEqual(['failed', [3]]);
-    expect(d?.reason).toContain('yalms nearer the charge than anyone else in it');
+    expect(d?.reason).toContain('nearer it than the rest of their group, where nobody was meant to be');
+    // The paladin followed them out, still behind them: theirs all the same.
+    const followed = death(pull([hit(3, 98.5, 92.5), hit(5, 100.9, 96.2), hit(1, 98.0, 93.0), ...east]), 3);
+    expect(followed?.blame).toEqual([3]);
   });
 
   it('leaves tanks, players behind the first, lines with no starts and other attacks to the usual reading', () => {
