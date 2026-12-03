@@ -20,7 +20,7 @@ import { autoSpots } from './played-deaths-spots';
 import { lowHpDeath } from './played-deaths-low';
 import { strayHit } from './played-deaths-stray';
 import { playerNames } from './played-deaths-names';
-import { tankTetherDeath } from './played-deaths-tethers';
+import { passedTetherDeath, tankTetherDeath } from './played-deaths-tethers';
 import type { DeathMap, PlayedDeath, Spot, Spots } from './played-deaths.model';
 import { pullClock } from './pull-time';
 
@@ -111,6 +111,8 @@ export function playedDeaths(
     // A tank tether a non-tank died to: the tanks', who take it over.
     const tether = tankTetherDeath(played, player, name, attack, aliveIds(hit.at - SAME_USE_MS), list);
     if (tether) return { ...base, ...tether };
+    const passed = passedTetherDeath(played, player, hit.at, attack, who);
+    if (passed) return { ...base, ...passed };
 
     // A punishment for a missed mechanic (an unsoaked tower): the players
     // missing from that mechanic are to blame, not the ones it killed.

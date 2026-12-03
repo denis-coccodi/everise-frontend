@@ -6,7 +6,7 @@ import type { ReferencedTimeline } from '@everise/planner/scheduler';
 // - missedShare: a hit the party shares (a stack) had players missing, so
 //   the ones in it took more; the missing ones are to blame.
 // - earlierMistake: a Vulnerability Up from an earlier failure made a normal
-//   hit lethal.
+//   hit lethal, or a tether passed on by its holder's death killed them.
 // - shortfall: a normal hit, but too little HP or mitigation.
 // - wipe: an enrage, or a raidwide nobody survives.
 // - cascade: the party was already going down; blamed like the death that
