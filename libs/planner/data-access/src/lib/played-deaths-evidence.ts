@@ -111,10 +111,33 @@ export function usualPartners(
 // right after a shared mechanic some of its usual players were missing
 // from. Those players are to blame: the ones the punishment kills are often
 // the ones who did their part. Null when it isn't one, or nothing says who.
+// Damage from a debuff (`from`, the attack that put it on) counts as that
+// attack when it landed: an unsoaked tower's Unmitigated Explosion leaves a
+// Sustained Damage debuff, a name the kills have from other attacks too. A
+// punishment's debuff whose mechanic nothing says the usual players of
+// comes back with nobody missing: still a punishment, not the healers'.
 export function missedBefore(
   timeline: ReferencedTimeline,
   attack: string,
   at: number,
+  from?: string | null,
+): { attack: string; at: number; missing: number[] } | null {
+  const direct = punishment(timeline, attack, at);
+  if (direct || !from) return direct;
+  const names = new Map(timeline.actions.map((a) => [a.id, a.name]));
+  const landed = timeline.damage
+    .filter((h) => !h.tick && h.at <= at && names.get(h.action) === from)
+    .sort((a, b) => a.at - b.at)
+    .at(-1);
+  return landed ? punishment(timeline, from, landed.at, true) : null;
+}
+
+function punishment(
+  timeline: ReferencedTimeline,
+  attack: string,
+  at: number,
+  // Whether a punishment nothing says the missing players of still counts.
+  unknown = false,
 ): { attack: string; at: number; missing: number[] } | null {
   const kills = timeline.clearsFrom === 'kills' ? (timeline.clears ?? []) : [];
   if (!kills.length) return null;
@@ -144,7 +167,21 @@ export function missedBefore(
       .map(([p]) => p);
     if (missing.length) return { attack: name, at: last.at, missing };
   }
-  return null;
+  return unknown ? { attack, at, missing: [] } : null;
+}
+
+// What a death to a punishment says: who was missing from the mechanic
+// before it, or that the log can't tell.
+export function punishedReason(
+  punished: { missing: number[] },
+  attack: string,
+  list: (ids: number[]) => string,
+  mechanic: string,
+): string {
+  const missed = `${attack} only comes when something was missed (it's in none of the clears)`;
+  if (!punished.missing.length) return `${missed}, in or just before ${mechanic}; the log can't tell who missed it.`;
+  const one = punished.missing.length === 1;
+  return `${missed}: ${list(punished.missing)} ${one ? 'is' : 'are'} usually in ${mechanic}, and ${one ? "wasn't" : "weren't"}.`;
 }
 
 // The sets of an attack in the pull: its hits with less than `SET_GAP_MS`

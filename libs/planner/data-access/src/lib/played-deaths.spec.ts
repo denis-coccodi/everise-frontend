@@ -415,6 +415,69 @@ describe('playedDeaths', () => {
     );
   });
 
+  // An explosion that leaves a damage-over-time debuff that kills; the kills
+  // have damage by that name from another attack (M9S's Sustained Damage,
+  // from an unsoaked tower's Unmitigated Explosion).
+  const punishedByDebuff = (earlier: number[]) => {
+    const DOT = 4_000;
+    const base = timeline();
+    const actions = [...base.actions, { id: 1_000_000 + DOT, name: 'Sustained Damage' }];
+    const set = (at: number, players: number[]) =>
+      players.map((p, i) => hit(at + i * 300, p, PUDDLE, { unmitigated: 50_000 }));
+    const victims = [3, 4, 5, 6];
+    const kill = {
+      ...base,
+      pullId: 9,
+      actions,
+      damage: [...set(40_000, [3, 4, 5, 6, 7, 8]), hit(45_000, 3, 1_000_000 + DOT, { tick: true })],
+    };
+    return playedDeaths(
+      {
+        ...base,
+        actions,
+        statuses: [...base.statuses, { id: DOT, name: 'Sustained Damage' }],
+        damage: [
+          ...base.damage,
+          ...earlier.flatMap((at) => set(at, [3, 4, 5, 6, 7, 8])),
+          ...set(60_000, [3, 4, 5, 6]),
+          ...victims.map((p) => hit(66_000, p, EXPLOSION, { unmitigated: 100_000 })),
+          ...victims.map((p) =>
+            hit(70_000, p, 1_000_000 + DOT, { tick: true, unmitigated: 30_000, amount: 30_000, overkill: 10_000 }),
+          ),
+        ],
+        enemyCasts: [{ at: 66_000, source: 13, target: null, action: EXPLOSION, castMs: null, position: null }],
+        auras: [
+          ...base.auras,
+          ...victims.map((p) => ({
+            status: DOT,
+            source: 13,
+            target: p,
+            from: 66_000,
+            to: 70_000,
+            stacks: null,
+            shield: null,
+          })),
+        ],
+        deaths: victims.map((player) => ({ at: 71_000, player, action: 1_000_000 + DOT, source: 13 })),
+        clears: [kill],
+        clearsFrom: 'kills',
+      },
+      actionCatalog(),
+    );
+  };
+
+  it("blames a punishment's debuff on the players who skipped the tower too", () => {
+    expect(punishedByDebuff([40_000, 50_000]).map((d) => [d.player, d.cause, d.blame])).toEqual(
+      [3, 4, 5, 6].map((p) => [p, 'missedShare', [7, 8]]),
+    );
+  });
+
+  it("puts a punishment's debuff on nobody when nothing says who missed it, not on the healers", () => {
+    const deaths = punishedByDebuff([]);
+    expect(deaths.map((d) => [d.player, d.cause, d.blame])).toEqual([3, 4, 5, 6].map((p) => [p, 'missedShare', []]));
+    expect(deaths[0].reason).toContain("the log can't tell who missed it.");
+  });
+
   it('blames deaths in a wipe already under way like the one that started it', () => {
     const base = timeline();
     const puddles = [3, 4, 5, 6].map((p) => hit(50_000 + p * 5_000, p, PUDDLE, { unmitigated: 50_000 }));

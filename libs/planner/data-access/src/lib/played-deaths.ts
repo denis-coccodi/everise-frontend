@@ -7,6 +7,7 @@ import {
   aliveAt,
   killingHit,
   missedBefore,
+  punishedReason,
   missingMitigations,
   mitigationStatuses,
   unmitigated,
@@ -116,15 +117,10 @@ export function playedDeaths(
 
     // A punishment for a missed mechanic (an unsoaked tower): the players
     // missing from that mechanic are to blame, not the ones it killed.
-    const punished = missedBefore(played, name, hit.at);
+    const punished = missedBefore(played, name, hit.at, from);
     if (punished) {
-      const one = punished.missing.length === 1;
-      return {
-        ...base,
-        cause: 'missedShare',
-        blame: punished.missing,
-        reason: `${attack} only comes when something was missed (it's in none of the clears): ${list(punished.missing)} ${one ? 'is' : 'are'} usually in ${mechanicLabel(played, punished.attack, punished.at)}, and ${one ? "wasn't" : "weren't"}.`,
-      };
+      const reason = punishedReason(punished, attack, list, mechanicLabel(played, punished.attack, punished.at));
+      return { ...base, cause: 'missedShare', blame: punished.missing, reason };
     }
 
     // A hit of the attack apart from the one the whole party takes, on them
