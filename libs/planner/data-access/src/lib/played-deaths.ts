@@ -19,6 +19,8 @@ import { partnersAway, shortStack } from './played-deaths-shares';
 import { autoSpots } from './played-deaths-spots';
 import { lowHpDeath } from './played-deaths-low';
 import { strayHit } from './played-deaths-stray';
+import { playerNames } from './played-deaths-names';
+import { tankTetherDeath } from './played-deaths-tethers';
 import type { DeathMap, PlayedDeath, Spot, Spots } from './played-deaths.model';
 import { pullClock } from './pull-time';
 
@@ -60,16 +62,7 @@ export function playedDeaths(
   const statusName = new Map(played.statuses.map((s) => [s.id, s.name]));
   const catalogMitigations = mitigationStatuses(catalog);
   const players = new Map(played.players.map((p) => [p.id, p]));
-  // Players as "Jeros Triskel (PCT, R1)", listed as "A, B and C" (not by commas).
-  const who = (id: number | null) => {
-    const p = id === null ? undefined : players.get(id);
-    const about = [p?.job, id === null ? null : spots[id]].filter(Boolean).join(', ');
-    return p ? `${p.name}${about ? ` (${about})` : ''}` : 'someone';
-  };
-  const list = (ids: number[]) => {
-    const names = ids.map(who);
-    return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');
-  };
+  const { who, list } = playerNames(played, spots);
   const aliveIds = (at: number) => played.players.filter((p) => aliveAt(played, p.id, at)).map((p) => p.id);
 
   const explain = (death: TimelineDeath): PlayedDeath => {
@@ -114,6 +107,10 @@ export function playedDeaths(
         reason: `${attack} is a raidwide nobody survives, likely an enrage.`,
       };
     }
+
+    // A tank tether a non-tank died to: the tanks', who take it over.
+    const tether = tankTetherDeath(played, player, name, attack, aliveIds(hit.at - SAME_USE_MS), list);
+    if (tether) return { ...base, ...tether };
 
     // A punishment for a missed mechanic (an unsoaked tower): the players
     // missing from that mechanic are to blame, not the ones it killed.
