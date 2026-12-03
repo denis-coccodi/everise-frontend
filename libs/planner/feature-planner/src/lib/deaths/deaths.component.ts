@@ -82,15 +82,9 @@ export class DeathsComponent {
     const knockbacks = (fight && KNOCKBACKS[fight.key]) || [];
     // Who was out of position at each death counts in its blame.
     const spots = this.spots();
-    const placingOf = (d: PlayedDeath) =>
-      deathMap(
-        pull.value(),
-        d,
-        fight && strategy ? guideOf(fight, strategy, d, spots, pull.value()) : null,
-        fight,
-        strategy,
-        spots,
-      );
+    const timeline = pull.value();
+    const guide = (d: PlayedDeath) => (fight && strategy ? guideOf(fight, strategy, d, spots, timeline) : null);
+    const placingOf = (d: PlayedDeath) => deathMap(timeline, d, guide(d), fight, strategy, spots);
     return playedDeaths(pull.value(), catalog.value(), spots, partnersOf, knockbacks, placingOf);
   });
   // Each player as the section names them: "Jeros Triskel (PCT, R1)", their
