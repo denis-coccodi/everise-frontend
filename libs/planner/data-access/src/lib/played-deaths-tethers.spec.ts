@@ -36,9 +36,10 @@ describe('tankTetherDeath', () => {
   });
 });
 
-// M7S's Debris Deathmatch as on a wipe's log: ranged 6 holds a wall tether
-// (its level rising as it's stretched) and dies at 8:21.2; it snaps onto
-// melee 5 2.4 s later, who dies to it.
+// M7S's Debris Deathmatch as on a wipe's log (D3TmAW9C6bdcPkFw#29): melee 6
+// holds a wall tether (its level rising as it's stretched) until its tick
+// kills them at 8:28.4, logged as their death 2 s later; it snaps onto
+// melee 5 at once, who dies to it.
 const thorns = (status: number, target: number, from: number, to: number) => ({
   status,
   source: -1,
@@ -55,21 +56,23 @@ const passing = {
     { id: 4469, name: 'Thorns of Death IV' },
   ],
   auras: [
-    thorns(4467, 6, 484_400, 499_300),
-    thorns(4468, 6, 499_300, 500_600),
-    thorns(4469, 6, 500_600, 501_200),
-    thorns(4469, 5, 503_600, 505_000),
+    thorns(4467, 6, 498_000, 499_300),
+    thorns(4468, 6, 499_300, 503_611),
+    thorns(4469, 6, 503_611, 508_374),
+    thorns(4469, 5, 508_507, 510_687),
   ],
   deaths: [
-    { player: 6, at: 501_200 },
-    { player: 5, at: 505_000 },
+    { player: 6, at: 510_420 },
+    { player: 5, at: 512_735 },
   ],
 } as unknown as PullTimeline;
 const who = (id: number) => `Player ${id}`;
 
 describe('passedTetherDeath', () => {
   it("blames a player killed by a tether passed on by its holder's death as that death", () => {
-    expect(passedTetherDeath(passing, 5, 504_900, 'Thorns of Death IV', who)).toEqual({
+    expect(
+      passedTetherDeath(passing, 5, { at: 510_687, name: 'Thorns of Death IV' }, 'Thorns of Death IV', who),
+    ).toEqual({
       cause: 'earlierMistake',
       blame: [],
       inheritsFrom: [6],
@@ -78,9 +81,14 @@ describe('passedTetherDeath', () => {
     });
   });
 
-  it('leaves the first holder, and a tether picked up long after a death, to the usual reading', () => {
-    expect(passedTetherDeath(passing, 6, 501_100, 'Thorns of Death IV', who)).toBeNull();
-    const late = { ...passing, auras: [...passing.auras.slice(0, 3), thorns(4469, 5, 508_000, 510_000)] };
-    expect(passedTetherDeath(late, 5, 509_900, 'Thorns of Death IV', who)).toBeNull();
+  it('leaves the first holder, a tether picked up well after its holder lost it, and another attack to the usual reading', () => {
+    expect(passedTetherDeath(passing, 5, { at: 510_687, name: 'Attack' }, 'Attack', who)).toBeNull();
+    expect(
+      passedTetherDeath(passing, 6, { at: 508_374, name: 'Thorns of Death IV' }, 'Thorns of Death IV', who),
+    ).toBeNull();
+    const late = { ...passing, auras: [...passing.auras.slice(0, 3), thorns(4469, 5, 511_000, 512_000)] };
+    expect(
+      passedTetherDeath(late, 5, { at: 512_000, name: 'Thorns of Death IV' }, 'Thorns of Death IV', who),
+    ).toBeNull();
   });
 });

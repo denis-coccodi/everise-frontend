@@ -3,22 +3,28 @@ import { PASSED_TETHERS } from './fight-passed-tethers';
 import { TANK_TETHERS } from './fight-tank-tethers';
 import type { PlayedDeath } from './played-deaths.model';
 
-// A passed tether reaches its next holder this soon after the death (1 to
-// 4 s on M7S's logs)...
-const PASS_MS = 5_000;
-// ...and its statuses follow each other this closely while it's held (a
-// new level as it's stretched).
+// A tether's statuses follow each other this closely while it's held (a
+// new level as it's stretched)...
 const HELD_GAP_MS = 2_000;
+// ...and it passes on the moment the hit that kills its holder lands, which
+// the log records as their death about 2 s later (M7S): the next holder has
+// it within this long of the holder's ending...
+const PASS_MS = 1_500;
+// ...and the holder's death comes within this long after.
+const DEATH_AFTER_MS = 5_000;
 
 // A player killed by a tether (PASSED_TETHERS) they got because the one
 // holding it died: blamed as that death. Null for any other death.
 export function passedTetherDeath(
   timeline: PullTimeline,
   player: number,
-  hitAt: number,
+  hit: { at: number; name: string },
   attack: string,
   who: (id: number) => string,
 ): Pick<PlayedDeath, 'cause' | 'blame' | 'inheritsFrom' | 'reason'> | null {
+  // Its damage is named as its status is: only a death to it.
+  if (!PASSED_TETHERS.includes(hit.name)) return null;
+  const hitAt = hit.at;
   const tether = new Set(timeline.statuses.filter((s) => PASSED_TETHERS.includes(s.name)).map((s) => s.id));
   if (!tether.size) return null;
   const held = (id: number) => timeline.auras.filter((a) => a.target === id && tether.has(a.status));
@@ -32,11 +38,14 @@ export function passedTetherDeath(
     if (a.to < got - HELD_GAP_MS) break;
     got = Math.min(got, a.from);
   }
+  // Who held it until then, and died of it.
   const holder = timeline.deaths
-    .filter((d) => d.player !== player && d.at <= got && got - d.at <= PASS_MS)
-    .filter((d) => held(d.player).some((a) => a.from <= d.at && a.to >= d.at - HELD_GAP_MS))
+    .filter((d) => d.player !== player)
+    .map((d) => ({ d, ended: held(d.player).filter((a) => a.to <= d.at && Math.abs(got - a.to) <= PASS_MS) }))
+    .filter(({ d, ended }) => ended.some((a) => d.at - a.to <= DEATH_AFTER_MS))
+    .map(({ d }) => d)
     .sort((a, b) => a.at - b.at)
-    .at(-1);
+    .at(0);
   if (!holder) return null;
   return {
     cause: 'earlierMistake',
