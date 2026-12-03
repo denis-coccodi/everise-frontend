@@ -1,8 +1,11 @@
+import type { PullTimeline } from '@everise/core/api-types';
 import type {
   ByVariant,
+  CastsBefore,
   DeathGuide,
   FightStrategy,
   MechanicStrategy,
+  StrategyAlias,
   StrategyPicture,
   WtfdigFight,
 } from './fight-strategy.model';
@@ -40,10 +43,11 @@ export function deathGuide(
   attack: string,
   spot: Spot | undefined,
   use?: number,
+  before?: CastsBefore,
 ): DeathGuide | null {
   const strategy = strategyOf(fight, strategyName);
   if (!strategy) return null;
-  const entry = entryFor(fight, strategy, attack, use);
+  const entry = entryFor(fight, strategy, attack, use, before);
   if (!entry) return null;
   const { phase, mechanic } = entry;
   const [role, party] = spot ? ROLE_OF[spot] : [undefined, undefined];
@@ -126,16 +130,39 @@ export function spotWords(
 const strategyOf = (fight: WtfdigFight, name: string) =>
   fight.strategies.find((s) => s.stratName === name) ?? fight.strategies[0];
 
+// The time each enemy cast last came at or before `at`, by name: what an
+// alias's `after` is checked against.
+export function castsBefore(timeline: PullTimeline, at: number): CastsBefore {
+  const names = new Map(timeline.actions.map((a) => [a.id, a.name]));
+  const last = new Map<string, number>();
+  for (const c of timeline.enemyCasts) {
+    const name = names.get(c.action);
+    if (name && c.at <= at && c.at >= (last.get(name) ?? -Infinity)) last.set(name, c.at);
+  }
+  return last;
+}
+
 // The mechanic an attack belongs to: its alias's (the first of its targets
-// the strategy has), else by name.
-function entryFor(fight: WtfdigFight, strategy: FightStrategy, attack: string, use?: number): Entry | null {
+// the strategy has), else by name. Of its aliases that follow a cast
+// (`after`), only the one whose cast came last before it holds, and none
+// when none came (or the casts aren't known).
+function entryFor(
+  fight: WtfdigFight,
+  strategy: FightStrategy,
+  attack: string,
+  use?: number,
+  before?: CastsBefore,
+): Entry | null {
   const entries = entriesOf(strategy);
-  const aliases = (STRATEGY_ALIASES[fight.key] ?? []).filter(
+  const matching = (STRATEGY_ALIASES[fight.key] ?? []).filter(
     (a) =>
       a.attacks.includes(attack) &&
       (!a.uses || (use !== undefined && a.uses.includes(use))) &&
       (!a.encounters || (fight.encounter !== undefined && a.encounters.includes(fight.encounter))),
   );
+  const lastOf = (a: StrategyAlias) => Math.max(...(a.after ?? []).map((n) => before?.get(n) ?? -Infinity));
+  const latest = Math.max(...matching.filter((a) => a.after).map(lastOf));
+  const aliases = matching.filter((a) => !a.after || (latest > -Infinity && lastOf(a) === latest));
   for (const alias of aliases) {
     for (const target of [alias.mechanic].flat()) {
       const found = entries.find((e) => named(e, target));

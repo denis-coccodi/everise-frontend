@@ -82,4 +82,13 @@ export interface StrategyAlias {
   // The FFLogs encounters it holds for, where one wtfdig fight covers several
   // (M12S's two halves) and an attack comes in more than one.
   encounters?: number[];
+  // The enemy casts it follows, for an attack that belongs to whichever of
+  // several came last before it (M8S's Wolves' Reign: Eminent Reign or
+  // Revolutionary Reign), or only to its part of the fight (M7S's Thorns of
+  // Death once Debris Deathmatch is cast). Of an attack's aliases with
+  // `after`, the one whose cast came last before the hit holds.
+  after?: string[];
 }
+
+// When each enemy cast last came before a hit, by name (castsBefore).
+export type CastsBefore = ReadonlyMap<string, number>;

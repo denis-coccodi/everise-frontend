@@ -67,6 +67,34 @@ export const SAVAGE_ALIASES: Record<string, StrategyAlias[]> = {
   m5s: [
     { attacks: ['Play A-Side', 'Play A-side'], mechanic: '#-snap Twist / A-Side' },
     { attacks: ['Play B-Side', 'Play B-side'], mechanic: '#-snap Twist / B-Side' },
+    // The twist's cleaves before the stacks: the side the record was last
+    // flipped to (Flip to A-Side, then Play A-Side's role stacks).
+    {
+      attacks: [
+        '2-Snap Twist & Drop the Needle',
+        '2-snap Twist & Drop the Needle',
+        '3-Snap Twist & Drop the Needle',
+        '3-snap Twist & Drop the Needle',
+        '4-Snap Twist & Drop the Needle',
+        '4-snap Twist & Drop the Needle',
+        'Drop the Needle',
+      ],
+      mechanic: '#-snap Twist / A-Side',
+      after: ['Flip to A-Side', 'Flip to A-side'],
+    },
+    {
+      attacks: [
+        '2-Snap Twist & Drop the Needle',
+        '2-snap Twist & Drop the Needle',
+        '3-Snap Twist & Drop the Needle',
+        '3-snap Twist & Drop the Needle',
+        '4-Snap Twist & Drop the Needle',
+        '4-snap Twist & Drop the Needle',
+        'Drop the Needle',
+      ],
+      mechanic: '#-snap Twist / B-Side',
+      after: ['Flip to B-Side', 'Flip to B-side'],
+    },
     { attacks: ['Disco Infernal'], mechanic: 'Disco Infernal 1 / Spotlights', uses: [1] },
     { attacks: ['Disco Infernal'], mechanic: 'Disco Infernal 2 / Spotlights', uses: [2, 3] },
     { attacks: ['Inside Out', 'Outside In'], mechanic: 'Disco Infernal 1 / Spotlights' },
@@ -137,7 +165,17 @@ export const SAVAGE_ALIASES: Record<string, StrategyAlias[]> = {
       mechanic: ['Strange Seeds (Boss South) / Stacks', 'Strange Seeds (Boss North) / Stacks'],
     },
     { attacks: ['Glower Power'], mechanic: 'Stoneringers 1 / Glower Spreads' },
-    { attacks: ['Debris Deathmatch', 'Thorny Deathmatch'], mechanic: 'Debris Deathmatch / Tethers' },
+    // Not phase 2's Thorny Deathmatch (the tank's tether): wtfdig has no
+    // mechanic for it.
+    { attacks: ['Debris Deathmatch'], mechanic: 'Debris Deathmatch / Tethers' },
+    // The tethers' damage, its level by how far they're stretched: phase 2's
+    // tethers deal it too, so only once Debris Deathmatch is cast (the last
+    // Deathmatch; the wipes' deaths come then).
+    {
+      attacks: ['Thorns of Death I', 'Thorns of Death II', 'Thorns of Death III', 'Thorns of Death IV'],
+      mechanic: 'Debris Deathmatch / Tethers',
+      after: ['Debris Deathmatch'],
+    },
     { attacks: ['Stoneringer 2: Stoneringers'], mechanic: 'Stoneringers 2 / Seeds' },
   ],
   // Howling Blade (M8S): from cactbot's timeline and triggers (its notes name
@@ -147,6 +185,18 @@ export const SAVAGE_ALIASES: Record<string, StrategyAlias[]> = {
   m8s: [
     { attacks: ['Eminent Reign'], mechanic: 'Eminent + Revolutionary Reign / Eminent' },
     { attacks: ['Revolutionary Reign'], mechanic: 'Eminent + Revolutionary Reign / Revolutionary' },
+    // The jump and its follow-ups (first hit 3 to 10 s after): whichever Reign
+    // was cast last.
+    {
+      attacks: ["Wolves' Reign", "Reign's End", 'Sovereign Scar'],
+      mechanic: 'Eminent + Revolutionary Reign / Eminent',
+      after: ['Eminent Reign'],
+    },
+    {
+      attacks: ["Wolves' Reign", "Reign's End", 'Sovereign Scar'],
+      mechanic: 'Eminent + Revolutionary Reign / Revolutionary',
+      after: ['Revolutionary Reign'],
+    },
     { attacks: ['Millennial Decay', 'Breath of Decay'], mechanic: 'Millennial Decay / Start' },
     { attacks: ['Aero III', 'Gust'], mechanic: 'Millennial Decay / Spreads' },
     { attacks: ['Winds of Decay'], mechanic: 'Millennial Decay / Towers' },

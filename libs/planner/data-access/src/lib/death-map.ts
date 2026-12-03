@@ -4,20 +4,28 @@ import { ORB_RULES } from './fight-orbs';
 import { TOWER_RULES } from './fight-towers';
 import { towerPlace, towerSoaks } from './played-deaths-towers';
 import { orbPops } from './played-deaths-orbs';
-import { deathGuide, spotDirections, spotWords } from './fight-strategy';
+import { castsBefore, deathGuide, spotDirections, spotWords } from './fight-strategy';
 import type { DeathGuide, WtfdigFight } from './fight-strategy.model';
 import { outOfPosition } from './played-deaths-position';
 import { snapshotAt } from './played-deaths-snapshot';
 import type { DeathMap, OrbPops, PlayedDeath, Spot, Spots, TowerPlace, TowerSoaks } from './played-deaths.model';
 
 // What the strategy says of the mechanic a death belongs to: its attack's
-// (which time it came, for an attack that belongs to several), else (a
-// debuff's damage) the mechanic that put the debuff on.
-export function guideOf(fight: WtfdigFight, strategy: string, death: PlayedDeath, spots: Spots): DeathGuide | null {
+// (which time it came, and which casts came before it in `timeline`, for an
+// attack that belongs to several), else (a debuff's damage) the mechanic that
+// put the debuff on.
+export function guideOf(
+  fight: WtfdigFight,
+  strategy: string,
+  death: PlayedDeath,
+  spots: Spots,
+  timeline?: PullTimeline,
+): DeathGuide | null {
   const spot = spots[death.player];
+  const before = timeline && castsBefore(timeline, death.hitAt ?? death.at);
   return (
-    (death.killedBy && deathGuide(fight, strategy, death.killedBy, spot, death.use)) ||
-    (death.debuffFrom && deathGuide(fight, strategy, death.debuffFrom, spot)) ||
+    (death.killedBy && deathGuide(fight, strategy, death.killedBy, spot, death.use, before)) ||
+    (death.debuffFrom && deathGuide(fight, strategy, death.debuffFrom, spot, undefined, before)) ||
     null
   );
 }
