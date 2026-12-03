@@ -61,7 +61,7 @@ export function deathMap(
       ? spotDirections(fight, strategy, mechanic, guide?.phase)
       : null;
   const placing = directions ? outOfPosition(snapshot, directions, spots) : null;
-  return { snapshot, placing, orbs, towers };
+  return { snapshot, placing, orbs, towers, directions };
 }
 
 // The towers of a death's mechanic, when the fight has a rule for it.

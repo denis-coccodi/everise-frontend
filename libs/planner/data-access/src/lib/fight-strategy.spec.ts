@@ -1,5 +1,5 @@
 import type { PullTimeline } from '@everise/core/api-types';
-import { castsBefore, deathGuide, picturePath, strategyPartners } from './fight-strategy';
+import { castsBefore, deathGuide, maskCentre, picturePath, strategyPartners } from './fight-strategy';
 import type { WtfdigFight } from './fight-strategy.model';
 
 const fight: WtfdigFight = {
@@ -181,5 +181,14 @@ describe('picturePath', () => {
     expect(picturePath('./ex8/a.webp')).toBe('ex8/a.webp');
     expect(picturePath('https://example.com/a.webp')).toBeNull();
     expect(picturePath(null)).toBeNull();
+  });
+});
+
+describe('maskCentre', () => {
+  it("reads a spot's mark from a circle or a gradient lit around it", () => {
+    expect(maskCentre({ circles: [[50, 41, 7]] })).toEqual([50, 41]);
+    expect(maskCentre('radial-gradient(circle at 24% 50%, black 9%, rgba(0, 0, 0, 0.4) 9%)')).toEqual([24, 50]);
+    expect(maskCentre(undefined)).toBeNull();
+    expect(maskCentre('none')).toBeNull();
   });
 });

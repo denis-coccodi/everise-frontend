@@ -1,4 +1,5 @@
 import type { PullTimeline } from '@everise/core/api-types';
+import { maskCentre } from './fight-strategy';
 import type { WtfdigFight } from './fight-strategy.model';
 import type { Spot } from './played-deaths.model';
 
@@ -21,18 +22,21 @@ const SPOT_OF: Record<string, Spot> = {
 
 // Each spot's clock direction in a strategy (radians, from the arena's
 // middle, north up), from its clock spots mechanic ("Clockspots": where
-// everyone spreads for self-targeted AoEs): the spot wtfdig's picture marks
+// everyone spreads for self-targeted AoEs, or one that starts on them): the spot wtfdig's picture marks
 // for each role and light party. Null when the strategy has none.
 export function clockSpots(fight: WtfdigFight, strategyName: string): Partial<Record<Spot, number>> | null {
   const strategy = fight.strategies.find((s) => s.stratName === strategyName) ?? fight.strategies[0];
   for (const phase of strategy?.strats ?? []) {
     const mechanics = Array.isArray(phase.mechs) ? phase.mechs : Object.values(phase.mechs ?? {}).flat();
-    const clock = mechanics.find((m) => /clock/i.test(m.mechanic));
+    // Named so, or (EX4's Witch Hunt) saying to start on clock spots.
+    const clock = mechanics.find(
+      (m) => /clock/i.test(m.mechanic) || /clock spot/i.test(JSON.stringify(m.description ?? '')),
+    );
     if (!clock?.strats) continue;
     const angles: Partial<Record<Spot, number>> = {};
     for (const s of clock.strats) {
       const spot = SPOT_OF[`${s.role} ${s.party}`];
-      const circle = (s as { mask?: { circles?: number[][] } }).mask?.circles?.[0];
+      const circle = maskCentre(s.mask);
       if (spot && circle) angles[spot] = Math.atan2(circle[1] - 50, circle[0] - 50);
     }
     if (Object.keys(angles).length >= 4) return angles;

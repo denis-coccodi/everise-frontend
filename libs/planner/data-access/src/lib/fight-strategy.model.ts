@@ -15,8 +15,10 @@ export interface SpotStrategy {
   description?: ByVariant;
   imageUrl?: StrategyPicture;
   // Where the picture marks the spot: circles as x, y and radius, in
-  // hundredths of the picture (its middle at 50, 50).
-  mask?: { circles?: number[][] };
+  // hundredths of the picture (its middle at 50, 50), or (some EX4
+  // strategies) a CSS gradient lit around it: "radial-gradient(circle at 50%
+  // 24%, black 9%, ...)" (maskCentre reads both).
+  mask?: { circles?: number[][] } | string;
 }
 
 export interface MechanicStrategy {

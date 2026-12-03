@@ -5,6 +5,7 @@ import type {
   DeathGuide,
   FightStrategy,
   MechanicStrategy,
+  SpotStrategy,
   StrategyAlias,
   StrategyPicture,
   WtfdigFight,
@@ -101,7 +102,7 @@ export function spotDirections(
   const directions: Partial<Record<Spot, number>> = {};
   for (const spot of Object.keys(ROLE_OF) as Spot[]) {
     const [role, party] = ROLE_OF[spot];
-    const circle = mechanic?.strats?.find((s) => s.role === role && s.party === party)?.mask?.circles?.[0];
+    const circle = maskCentre(mechanic?.strats?.find((s) => s.role === role && s.party === party)?.mask);
     if (circle && Math.hypot(circle[0] - 50, circle[1] - 50) >= MARK_MIDDLE) {
       directions[spot] = Math.atan2(circle[0] - 50, -(circle[1] - 50));
     }
@@ -125,6 +126,17 @@ export function spotWords(
     if (said) words[spot] = said;
   }
   return words;
+}
+
+// Where a picture's mask marks a spot, x and y in hundredths of the picture:
+// its first circle, or the centre of a gradient lit around it. Null when none.
+export function maskCentre(mask: SpotStrategy['mask']): [number, number] | null {
+  if (typeof mask === 'string') {
+    const at = /circle at ([\d.]+)% ([\d.]+)%/.exec(mask);
+    return at ? [Number(at[1]), Number(at[2])] : null;
+  }
+  const circle = mask?.circles?.[0];
+  return circle ? [circle[0], circle[1]] : null;
 }
 
 const strategyOf = (fight: WtfdigFight, name: string) =>
