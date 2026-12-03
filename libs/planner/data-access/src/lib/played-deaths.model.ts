@@ -106,6 +106,8 @@ export interface DeathMap {
   placing: OutOfPosition | null;
   orbs: OrbPops | null;
   towers: TowerSoaks | null;
+  // Each spot's direction in the strategy's picture, when placing was judged by it.
+  directions?: Partial<Record<Spot, number>> | null;
 }
 
 // A mechanic where each player takes their own tower of a set (TOWER_RULES):

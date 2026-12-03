@@ -56,10 +56,11 @@ export const EXTREME_ALIASES: Record<string, StrategyAlias[]> = {
   ],
   // Zelenia (Extreme): from cactbot's timeline and triggers (its notes name
   // the punishments) and wtfdig's phases; Escelons' Fall by which time it
-  // came.
+  // came: each run of four sets counts as two uses (8 s apart, useOf), on
+  // five wipes 1-2 and 3-4.
   ex4: [
-    { attacks: ["Escelons' Fall"], mechanic: "Escelons' Fall 1 (Witch Hunt) / Witch Hunt", uses: [1] },
-    { attacks: ["Escelons' Fall"], mechanic: "Escelons' Fall 2 / Witch Hunt", uses: [2, 3] },
+    { attacks: ["Escelons' Fall"], mechanic: "Escelons' Fall 1 (Witch Hunt) / Witch Hunt", uses: [1, 2] },
+    { attacks: ["Escelons' Fall"], mechanic: "Escelons' Fall 2 / Witch Hunt", uses: [3, 4] },
     { attacks: ['Alexandrian Banish II'], mechanic: "Escelons' Fall 2 / Donut + Stacks" },
     { attacks: ['Bud of Valor', 'Emblazon'], mechanic: 'Bloom 3 / Towers' },
     // The towers' Explosion is its 5th time (the opening towers and the adds'

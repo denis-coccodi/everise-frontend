@@ -2,7 +2,7 @@ import type { ActionCatalog, TimelineDeath } from '@everise/core/api-types';
 import { mechanicsOf, type ReferencedTimeline } from '@everise/planner/scheduler';
 import { actingDamage, debuffFrom } from './played-deaths-debuff';
 import { fallAfter, noHitDeath, withFall } from './played-deaths-fall';
-import { blameByPlacing } from './played-deaths-placing';
+import { placeDeath } from './played-deaths-baits';
 import {
   aliveAt,
   killingHit,
@@ -322,7 +322,7 @@ export function playedDeaths(
   const results: PlayedDeath[] = [];
   for (const death of [...played.deaths].sort((a, b) => a.at - b.at)) {
     const explained = explain(death);
-    const own = withFall(blameByPlacing(explained, placingOf?.(explained), spots, who), played, death, knockbacks);
+    const own = withFall(placeDeath(explained, played, placingOf, spots, who), played, death, knockbacks);
     // Alone because the partner died before: blamed as the partner's death.
     for (const id of own.inheritsFrom ?? []) {
       const earlier = results.filter((r) => r.player === id).at(-1);
