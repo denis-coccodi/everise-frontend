@@ -111,7 +111,7 @@ export function playedDeaths(
     // A tank tether a non-tank died to: the tanks', who take it over.
     const tether = tankTetherDeath(played, player, name, attack, aliveIds(hit.at - SAME_USE_MS), list);
     if (tether) return { ...base, ...tether };
-    const passed = passedTetherDeath(played, player, hit.at, attack, who);
+    const passed = passedTetherDeath(played, player, { at: hit.at, name }, attack, who);
     if (passed) return { ...base, ...passed };
 
     // A punishment for a missed mechanic (an unsoaked tower): the players
