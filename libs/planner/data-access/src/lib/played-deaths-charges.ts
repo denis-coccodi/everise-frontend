@@ -13,8 +13,10 @@ const FAR_OUT = 3;
 const yalms = (n: number) => `${Math.round(n * 10) / 10} yalms`;
 
 // A non-tank killed taking a wild charge's near hit (WILD_CHARGES), the
-// first in their line: theirs when they stood out in front of everyone in
-// it, else the tanks': those in the line but not in front, or with none in
+// first in their line: theirs when they stood far out towards the charge,
+// ahead of the other non-tanks in it (the user's rule: judged by where they
+// stood first; a tank who followed them out had no business doing so),
+// else the tanks': those in the line but not in front, or with none in
 // it, those in no line (or two tanks sharing the other); a tank already
 // dead passes on their own death's blame. Null for any
 // other death, or when the log has no positions to tell.
@@ -51,12 +53,17 @@ export function wildChargeDeath(
     .filter((h) => h.start === me.start);
   // Not the first in line: not the near hit.
   if (line.some((h) => h.d < me.d)) return null;
-  const nearest = Math.min(...line.map((h) => h.d));
-  if (line.length && nearest - me.d > FAR_OUT) {
+  // The rest of the group, tanks aside: their line's, else everyone's.
+  const others = hits
+    .filter((h) => h.target !== player && !tanks.includes(h.target))
+    .map((h) => ({ id: h.target, ...from(h.position!) }));
+  const group = others.some((h) => h.start === me.start) ? others.filter((h) => h.start === me.start) : others;
+  const nearest = Math.min(...group.map((h) => h.d));
+  if (group.length && nearest - me.d > FAR_OUT) {
     return {
       cause: 'failed',
       blame: [player],
-      reason: `${attack} is a wild charge whose first player in line takes far more, for a tank in front: they stood out in front of their line on their own, ${yalms(nearest - me.d)} nearer the charge than anyone else in it.`,
+      reason: `${attack} is a wild charge whose first player in line takes far more, for a tank in front: they stood far out towards the charge, ${yalms(nearest - me.d)} nearer it than the rest of their group, where nobody was meant to be.`,
     };
   }
   const inLine = line.filter((h) => tanks.includes(h.id)).map((h) => h.id);
