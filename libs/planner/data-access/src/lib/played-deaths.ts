@@ -23,6 +23,7 @@ import { strayHit } from './played-deaths-stray';
 import { playerNames } from './played-deaths-names';
 import { passedTetherDeath, tankTetherDeath } from './played-deaths-tethers';
 import { curseExplosionDeath } from './played-deaths-explosions';
+import { fourWayStackDeath } from './played-deaths-four-way';
 import { wildChargeDeath } from './played-deaths-charges';
 import { vulnerableDeath } from './played-deaths-bystander';
 import type { DeathMap, PlayedDeath, Spot, Spots } from './played-deaths.model';
@@ -119,6 +120,8 @@ export function playedDeaths(
     if (passed) return { ...base, ...passed };
     const exploded = curseExplosionDeath(played, player, { at: hit.at, name }, attack, list);
     if (exploded) return { ...base, ...exploded };
+    const stacked = fourWayStackDeath(played, player, { at: hit.at, name }, attack, list);
+    if (stacked) return { ...base, ...stacked };
     const charged = wildChargeDeath(played, player, { at: hit.at, name }, attack, aliveIds(hit.at - SAME_USE_MS), list);
     if (charged) return { ...base, ...charged };
 
