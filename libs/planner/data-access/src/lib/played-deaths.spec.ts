@@ -323,7 +323,7 @@ describe('playedDeaths', () => {
       expect([death.cause, death.blame]).toEqual(['failed', [5]]);
     });
 
-    it("blames both the partner who wasn't there and, through their death, the one already dead", () => {
+    it("blames the partner who wasn't there, naming the one already dead's death", () => {
       // M1 takes the puddle with R1 and M2 by the strategy: R1 failed one at
       // 1:05 and died (their own blame), M2 is alive but elsewhere.
       const base = timeline();
@@ -345,11 +345,11 @@ describe('playedDeaths', () => {
       );
       const first = deaths.find((d) => d.player === 7);
       const lone = deaths.find((d) => d.player === 5);
-      // M2 missing, and whoever is to blame for R1's death.
+      // M2 missing; R1's death named, not blamed again.
       expect(first?.blame.length).toBeGreaterThan(0);
-      expect(lone?.blame).toEqual([6, ...(first?.blame ?? [])]);
+      expect(lone?.blame).toEqual([6]);
       expect(lone?.reason).toContain(
-        "Player 6 (NIN, M2) wasn't in it (and Player 7 (NIN, R1) was already dead), so they took more. Also blamed as Player 7 (NIN, R1)'s death at 1:06.",
+        "Player 6 (NIN, M2) wasn't in it (and Player 7 (NIN, R1) was already dead), so they took more. It follows from Player 7 (NIN, R1)'s death at 1:06, which was on",
       );
     });
 
@@ -388,7 +388,7 @@ describe('playedDeaths', () => {
       expect(deaths[0]).toMatchObject({ cause: 'missedShare', blame: [2, 8] });
     });
 
-    it("blames a lone player's death as their partner's, when the partner was already dead", () => {
+    it("blames nobody for a lone player's death when the partner was already dead, naming that death", () => {
       const base = timeline();
       // R1 fails a puddle at 1:05 and dies; M1 then takes the next one alone.
       const failed = hit(65_000, 7, PUDDLE, { unmitigated: 700_000, amount: 700_000, overkill: 560_000 });
@@ -407,11 +407,14 @@ describe('playedDeaths', () => {
       );
       const first = deaths.find((d) => d.player === 7);
       const lone = deaths.find((d) => d.player === 5);
-      expect(lone).toMatchObject({ cause: 'missedShare', blame: first?.blame });
+      expect(first?.blame.length).toBeGreaterThan(0);
+      expect(lone).toMatchObject({ cause: 'missedShare', blame: [] });
       expect(lone?.reason).toContain(
         'by the strategy, but Player 7 (NIN, R1) was already dead, so they took it alone.',
       );
-      expect(lone?.reason).toContain("Blamed as Player 7 (NIN, R1)'s death at 1:06.");
+      expect(lone?.reason).toContain(
+        "It follows from Player 7 (NIN, R1)'s death at 1:06, which was on Player 7 (NIN, R1), so nobody is blamed for it.",
+      );
     });
   });
 
@@ -515,7 +518,7 @@ describe('playedDeaths', () => {
     expect(deaths[0].reason).toContain("the log can't tell who missed it.");
   });
 
-  it('blames deaths in a wipe already under way like the one that started it', () => {
+  it('blames nobody for deaths in a wipe already under way, naming the one that started it', () => {
     const base = timeline();
     const puddles = [3, 4, 5, 6].map((p) => hit(50_000 + p * 5_000, p, PUDDLE, { unmitigated: 50_000 }));
     const failed = hit(90_000, 7, PUDDLE, { unmitigated: 700_000, amount: 700_000, overkill: 560_000 });
@@ -530,7 +533,10 @@ describe('playedDeaths', () => {
         ...[1, 2, 3, 4].map((player, i) => ({ at: 92_500 + i * 1_000, player, action: RAIDWIDE, source: 13 })),
       ],
     });
-    expect(deaths.at(-1)).toMatchObject({ player: 4, cause: 'cascade', blame: [7] });
+    expect(deaths.at(-1)).toMatchObject({ player: 4, cause: 'cascade', blame: [] });
+    expect(deaths.at(-1)?.reason).toContain(
+      'died at 1:31, which was on Player 7 (NIN, R1): part of that wipe, so nobody is blamed for it.',
+    );
   });
 
   it('blames a player hit apart from the hit the whole party takes (a baited puddle), not the healers', () => {

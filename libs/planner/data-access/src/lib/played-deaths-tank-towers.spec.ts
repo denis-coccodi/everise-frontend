@@ -42,8 +42,10 @@ describe('tankTowerDeath', () => {
     });
   });
 
-  it('blames a player who filled in for the tanks after the miss on that tank too', () => {
-    expect(read(5, 115_000, 'Mountain Fire')?.blame).toEqual([1]);
+  it('blames nobody for a player who filled in for the tanks after the miss, naming it', () => {
+    const death = read(5, 115_000, 'Mountain Fire');
+    expect([death?.blame, death?.inheritsFrom]).toEqual([[], []]);
+    expect(death?.reason).toContain("nobody took its hit at 1:50 (Player 1's turn)");
   });
 
   it("passes a dead tank's turn on as their death", () => {
