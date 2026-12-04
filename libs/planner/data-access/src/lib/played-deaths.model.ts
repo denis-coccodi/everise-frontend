@@ -14,8 +14,9 @@ import type { ReferencedTimeline } from '@everise/planner/scheduler';
 // - shortfall: a normal hit, but too little HP or mitigation.
 // - wipe: an enrage, or a raidwide nobody survives.
 // - cascade: the party was already going down (a missed share then too, with
-//   too few left to share it); blamed like the death that
-//   started it.
+//   too few left to share it): names the death that started it, blames
+//   nobody. Deaths passed on by an earlier one (`inheritsFrom`) name it and
+//   blame nobody for it either (one mistake counts once).
 // - reset: they left the arena to restart a lost pull (no attacker, in its
 //   last seconds, with others).
 // - unknown: the log doesn't say what killed them.
@@ -41,8 +42,8 @@ export interface PlayedDeath {
   blame: number[];
   // What happened, in words.
   reason: string;
-  // The partners for the mechanic who died before it, whose deaths' blame
-  // this one shares (they weren't there because of it).
+  // The earlier deaths this one follows from (partners who died before the
+  // mechanic, a tether's holder, a dead tank): named, not blamed again.
   inheritsFrom?: number[];
 }
 

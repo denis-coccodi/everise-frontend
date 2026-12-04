@@ -311,33 +311,40 @@ export function playedDeaths(
     };
   };
 
-  // Once half the party is down, a death is part of the wipe already under
-  // way: blamed like the death that started that string (never a reset). A
-  // missed share too: too few are left to share it.
+  // A snowball death (part of a wipe under way once half the party is down,
+  // a missed share too, or one passed on by an earlier death) names the
+  // death and mistake that started it but blames nobody (the user's rule).
   const results: PlayedDeath[] = [];
+  const rootOf = new Map<PlayedDeath, number[]>();
+  const onWhom = (d: PlayedDeath) => (rootOf.get(d)?.length ? `, which was on ${list(rootOf.get(d) ?? [])}` : '');
   for (const death of [...played.deaths].sort((a, b) => a.at - b.at)) {
-    const explained = explain(death);
-    const own = withFall(placeDeath(explained, played, placingOf, spots, who), played, death, knockbacks);
-    // Alone because the partner died before: blamed as the partner's death.
+    const own = withFall(placeDeath(explain(death), played, placingOf, spots, who), played, death, knockbacks);
+    const roots = [...own.blame];
     for (const id of own.inheritsFrom ?? []) {
       const earlier = results.filter((r) => r.player === id).at(-1);
-      if (!earlier?.blame.length) continue;
-      own.reason += ` ${own.blame.length ? 'Also blamed' : 'Blamed'} as ${who(earlier.player)}'s death at ${pullClock(earlier.at)}.`;
-      own.blame = [...new Set([...own.blame, ...earlier.blame])];
+      if (!earlier) continue;
+      own.reason += ` It follows from ${who(earlier.player)}'s death at ${pullClock(earlier.at)}${onWhom(earlier)}${own.blame.length ? '' : ', so nobody is blamed for it'}.`;
+      if (!own.blame.length) roots.push(...(rootOf.get(earlier) ?? []));
     }
-    const dead = played.players.length - aliveIds(death.at - 1).length;
+    // (Not counting the players the same hit killed: they died with them.)
+    const sameHit = (r: PlayedDeath) =>
+      r.killedBy === own.killedBy && Math.abs((r.hitAt ?? r.at) - (own.hitAt ?? death.at)) < SAME_USE_MS / 2;
+    const dead = played.players.length - aliveIds(death.at - 1).length - results.filter(sameHit).length;
     let first = results.length;
     while (first > 0 && results[first - 1].at >= (results[first]?.at ?? death.at) - STRING_MS) first--;
     const starter = results.slice(first).find((r) => r.cause !== 'cascade' && r.cause !== 'reset');
     const minor = own.cause === 'shortfall' || own.cause === 'unknown' || own.cause === 'missedShare';
-    if (starter && minor && dead >= Math.ceil(played.players.length / 2)) {
-      results.push({
-        ...own,
-        cause: 'cascade',
-        blame: starter.blame,
-        reason: `The party was already going down (${dead} of ${played.players.length} dead) after ${who(starter.player)} died at ${pullClock(starter.at)}: blamed as that death.`,
-      });
-    } else results.push(own);
+    const result: PlayedDeath =
+      starter && minor && dead >= Math.ceil(played.players.length / 2)
+        ? {
+            ...own,
+            cause: 'cascade',
+            blame: [],
+            reason: `The party was already going down (${dead} of ${played.players.length} dead) after ${who(starter.player)} died at ${pullClock(starter.at)}${onWhom(starter)}: part of that wipe, so nobody is blamed for it.`,
+          }
+        : own;
+    rootOf.set(result, result === own ? [...new Set(roots)] : (rootOf.get(starter as PlayedDeath) ?? []));
+    results.push(result);
   }
   return results;
 }

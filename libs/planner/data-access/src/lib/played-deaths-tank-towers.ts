@@ -12,10 +12,11 @@ type Blamed = Pick<PlayedDeath, 'cause' | 'blame' | 'inheritsFrom' | 'reason'>;
 type Use = { at: number; missed: boolean; takers: Set<number> };
 
 // A player killed by a TANK_TOWERS tower's missed hit, or by the tower
-// itself after one was missed in that run: on the tank whose turn it was
-// (the tank who didn't take the hit before; a dead one passes their own
-// death's blame on). Null for any other death, or when the turn can't be
-// told.
+// itself after one was missed in that run: the miss is on the tank whose
+// turn it was (the tank who didn't take the hit before; a dead one passes
+// their own death on); a player who filled in after it is blamed on nobody
+// (a snowball death), naming the miss. Null for any other death, or when
+// the turn can't be told.
 export function tankTowerDeath(
   timeline: PullTimeline,
   player: number,
@@ -54,13 +55,14 @@ export function tankTowerDeath(
   const dead = timeline.deaths.some((d) => d.player === tank && d.at < uses[miss].at);
   const theirs = dead ? `${who(tank)}'s turn, already dead then` : `${who(tank)}'s turn`;
   const when = pullClock(uses[miss].at);
+  // The miss itself is the tank's; deaths filling in after it snowball.
+  const direct = uses[mine].missed && miss === mine;
   return {
     cause: 'missedShare',
-    blame: dead ? [] : [tank],
-    inheritsFrom: dead ? [tank] : [],
-    reason:
-      uses[mine].missed && miss === mine
-        ? `${attack} comes when nobody takes a hit of ${rule.tower}, which the tanks take in turns: it was ${theirs}.`
-        : `${attack}: they took the tank tower after nobody took its hit at ${when} (${theirs}), which left the tanks short: blamed as that miss.`,
+    blame: direct && !dead ? [tank] : [],
+    inheritsFrom: direct && dead ? [tank] : [],
+    reason: direct
+      ? `${attack} comes when nobody takes a hit of ${rule.tower}, which the tanks take in turns: it was ${theirs}.`
+      : `${attack}: they took the tank tower after nobody took its hit at ${when} (${theirs}), which left the tanks short. It follows from that miss, so nobody is blamed for it.`,
   };
 }
