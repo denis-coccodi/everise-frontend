@@ -112,7 +112,7 @@ export function playedDeaths(
 
     // A mechanic with its own rule for who is to blame (specialDeath).
     const alive = aliveIds(hit.at - SAME_USE_MS);
-    const special = specialDeath(played, player, { at: hit.at, name }, attack, alive, who, list);
+    const special = specialDeath(played, player, { at: hit.at, name, source: hit.source }, attack, alive, who, list);
     if (special) return { ...base, ...special };
 
     // A punishment for a missed mechanic (an unsoaked tower): the players
@@ -254,11 +254,15 @@ export function playedDeaths(
     if (missing.length) {
       const by = [...new Set(missing.map((m) => m.by).filter((id): id is number => id !== null))];
       const names = missing.map((m) => statusName.get(m.status) ?? 'a mitigation').join(' and ');
+      // One dead then couldn't put it up: their death's blame passes on.
+      const gone = by.filter((id) => !alive.includes(id));
+      const from = by.length ? ` (from ${list(by)}${gone.length ? `; ${list(gone)} dead then` : ''})` : '';
       return {
         ...base,
         cause: 'shortfall',
-        blame: by,
-        reason: `A normal hit of ${attack}, but ${names} wasn't up, as it usually is${by.length ? ` (from ${list(by)})` : ''}.`,
+        blame: by.filter((id) => alive.includes(id)),
+        inheritsFrom: gone,
+        reason: `A normal hit of ${attack}, but ${names} wasn't up, as it usually is${from}.`,
       };
     }
     // What they had left when it landed: all of it went, the rest is overkill.

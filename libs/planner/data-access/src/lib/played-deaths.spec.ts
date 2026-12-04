@@ -224,6 +224,21 @@ describe('playedDeaths', () => {
     );
   });
 
+  it('passes a missing mitigation on as the death of the player who usually puts it up, when dead', () => {
+    const base = timeline({ auras: timeline().auras.slice(0, 1) });
+    const deaths = deathsOf({
+      ...base,
+      // Player 1, who usually puts Reprisal up, died before the raidwide.
+      deaths: [
+        { at: 22_000, player: 1, action: null, source: -1 },
+        { at: 31_000, player: 8, action: RAIDWIDE, source: 13 },
+      ],
+    });
+    const death = deaths.find((d) => d.player === 8);
+    expect([death?.cause, death?.blame, death?.inheritsFrom]).toEqual(['shortfall', [], [1]]);
+    expect(death?.reason).toContain('(from Player 1 (PLD, MT); Player 1 (PLD, MT) dead then)');
+  });
+
   it('blames the healers when a normal hit lands on a player low on HP', () => {
     const base = timeline();
     const low = base.damage.map((h) =>
