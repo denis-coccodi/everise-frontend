@@ -21,11 +21,8 @@ import { autoSpots } from './played-deaths-spots';
 import { lowHpDeath } from './played-deaths-low';
 import { strayHit } from './played-deaths-stray';
 import { playerNames } from './played-deaths-names';
-import { passedTetherDeath, tankTetherDeath } from './played-deaths-tethers';
-import { curseExplosionDeath } from './played-deaths-explosions';
-import { fourWayStackDeath } from './played-deaths-four-way';
-import { wildChargeDeath } from './played-deaths-charges';
 import { vulnerableDeath } from './played-deaths-bystander';
+import { specialDeath } from './played-deaths-special';
 import type { DeathMap, PlayedDeath, Spot, Spots } from './played-deaths.model';
 import { pullClock } from './pull-time';
 
@@ -113,17 +110,10 @@ export function playedDeaths(
       };
     }
 
-    // A tank tether a non-tank died to: the tanks', who take it over.
-    const tether = tankTetherDeath(played, player, name, attack, aliveIds(hit.at - SAME_USE_MS), list);
-    if (tether) return { ...base, ...tether };
-    const passed = passedTetherDeath(played, player, { at: hit.at, name }, attack, who);
-    if (passed) return { ...base, ...passed };
-    const exploded = curseExplosionDeath(played, player, { at: hit.at, name }, attack, list);
-    if (exploded) return { ...base, ...exploded };
-    const stacked = fourWayStackDeath(played, player, { at: hit.at, name }, attack, list);
-    if (stacked) return { ...base, ...stacked };
-    const charged = wildChargeDeath(played, player, { at: hit.at, name }, attack, aliveIds(hit.at - SAME_USE_MS), list);
-    if (charged) return { ...base, ...charged };
+    // A mechanic with its own rule for who is to blame (specialDeath).
+    const alive = aliveIds(hit.at - SAME_USE_MS);
+    const special = specialDeath(played, player, { at: hit.at, name }, attack, alive, who, list);
+    if (special) return { ...base, ...special };
 
     // A punishment for a missed mechanic (an unsoaked tower): the players
     // missing from that mechanic are to blame, not the ones it killed.
@@ -150,7 +140,6 @@ export function playedDeaths(
       (h) => !h.tick && actionName.get(h.action) === name && Math.abs(h.at - hit.at) <= SAME_USE_MS,
     );
     const targets = new Set(useHits.map((h) => h.target));
-    const alive = aliveIds(hit.at - SAME_USE_MS);
     const usualUse = usualTargets(played, name, hit.at);
     const usual = usualUse?.count ?? 0;
     const grew = !!usualUse && unmitigated(hit) >= SHARED_GROWTH * usualUse.damage;
