@@ -8,8 +8,9 @@ import type { ReferencedTimeline } from '@everise/planner/scheduler';
 //   the ones in it took more; the missing ones are to blame.
 // - earlierMistake: a Vulnerability Up from an earlier failure made a normal
 //   hit lethal (or another player's bait dropped on them), a tether passed on
-//   by its holder's death killed them, or another player's explosion left
-//   them too low for their own.
+//   by its holder's death killed them, another player's explosion left
+//   them too low for their own, or an enemy a tank's death left loose (or
+//   piled on the other tank) killed them.
 // - shortfall: a normal hit, but too little HP or mitigation.
 // - wipe: an enrage, or a raidwide nobody survives.
 // - cascade: the party was already going down (a missed share then too, with
