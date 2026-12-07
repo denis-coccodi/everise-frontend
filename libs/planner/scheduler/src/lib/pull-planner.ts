@@ -30,6 +30,7 @@ import { burstUses, placeLightspeed } from './burst';
 import { burstAndFollowUps, followUpUses } from './burst-follow-ups';
 import { addedUses, keptInvulnerabilities, notRemoved, ownEdits, withAddedCovers } from './edits';
 import { toolWindows } from './tool-windows';
+import { enablerUses } from './enabled-windows';
 import {
   RHIZOMATA,
   beforeHeavy,
@@ -116,7 +117,7 @@ export class PullPlanner {
     const scholars = replannedPlayers.filter((p) => p.job === 'SCH');
     const opening = openingOf(timeline, catalog, replannedPlayers, asked.openers);
     const mechanics = mechanicsOf(timeline, asked.failedMechanics === 'ignore');
-    const opened = toolWindows(timeline, opening, edits, mechanics, asked.holds);
+    const opened = toolWindows(timeline, opening, edits, mechanics, asked.holds, late);
     // Fairy orders wait out Dissipation; Lux Solaris, the burst that grants it; Soteria heals Kardion's.
     const mitigation = startingAt(opened(mitigationTools(timeline.players, catalog, power)), late);
     // The others' heals stay in the pull's healing, as played.
@@ -327,7 +328,8 @@ export class PullPlanner {
     // Last, what the burst enables (Baneful Impaction, Oracle, Goring Blade, the Delirium combo...), with it.
     const follow = followUpUses(timeline, catalog, replannedPlayers, weaving, [...taken, ...afterHeals]);
     const own = withAddedCovers(withGrantedCovers(best.uses), mechanics, catalog).filter(notAutomatic);
-    const uses = [...own, ...drains, ...burst, ...follow, ...rhizomata, ...thinAir].sort(
+    const shown = enablerUses(timeline, catalog, own, late); // what grants a late DPS's burst heal
+    const uses = [...own, ...drains, ...burst, ...follow, ...rhizomata, ...thinAir, ...shown].sort(
       (a, b) => a.at - b.at || a.player - b.player,
     );
     const plan: Plan = {

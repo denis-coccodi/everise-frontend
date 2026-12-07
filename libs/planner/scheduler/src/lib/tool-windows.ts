@@ -16,8 +16,9 @@ import type { HealTool, Mechanic, MitigationTool } from './plan.model';
 // orders wait for her while Dissipation has her away; Aetherflow comes
 // with its refills and the Faerie Gauge as it's spent, an astrologian's
 // cards with their draws; Reprisal, Feint and Addle wait out the time nothing can be
-// targeted (`withTargetsGone`); Lux Solaris
-// waits for the burst that grants it; the user's removed skills aren't
+// targeted (`withTargetsGone`); Lux Solaris and Star Prism
+// wait for the burst that grants them, past a wipe point (`late`) as their rotation has it, and Improvised Finish
+// stays out of the burst windows; the user's removed skills aren't
 // planned where they were, nor cooldowns held for a death in their window.
 // In a solo phase each player's reach only themselves (`withSoloPhases`).
 export function toolWindows(
@@ -26,6 +27,7 @@ export function toolWindows(
   edits: PlanEdits | undefined,
   mechanics: Mechanic[],
   holds?: Hold[],
+  late?: Map<number, number>,
 ) {
   const { dissipations, refills } = opening;
   return <T extends MitigationTool | HealTool>(tools: T[]) =>
@@ -41,6 +43,7 @@ export function toolWindows(
             ),
             opening,
           ),
+          late,
         ),
         edits,
         mechanics,
