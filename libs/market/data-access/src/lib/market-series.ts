@@ -86,7 +86,7 @@ export function readBackTo(histories: MarketHistory[]): string | null {
   return (
     histories
       .flatMap((history) => history.readBackTo ?? [])
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .at(-1) ?? null
   );
 }

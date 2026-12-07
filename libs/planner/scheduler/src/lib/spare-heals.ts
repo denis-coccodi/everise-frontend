@@ -223,7 +223,9 @@ export function aimedHeals(
     for (let due = 0; ;) {
       const ahead = raidwides.filter((r) => r.at - before >= due);
       if (!ahead.length) break;
-      const m = ahead.filter((r) => r.at < ahead[0].at + AIM_WITHIN_MS).reduce((a, b) => (heavy(b) > heavy(a) ? b : a));
+      const m = ahead
+        .filter((r) => r.at < ahead[0].at + AIM_WITHIN_MS)
+        .reduce((a, b) => (heavy(b) > heavy(a) ? b : a), ahead[0]);
       const latest = m.at - before;
       const from = Math.max(due, latest - AIM_WINDOW_MS);
       const own = spent.filter((s) => s.player === tool.player);

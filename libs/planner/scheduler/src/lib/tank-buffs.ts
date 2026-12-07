@@ -68,7 +68,7 @@ export function tankBuffs(
       if (!ahead.length) break;
       const m = ahead
         .filter((o) => o.at < ahead[0].at + WITHIN_MS)
-        .reduce((a, b) => ((tankHit(b)?.unmitigated ?? 0) > (tankHit(a)?.unmitigated ?? 0) ? b : a));
+        .reduce((a, b) => ((tankHit(b)?.unmitigated ?? 0) > (tankHit(a)?.unmitigated ?? 0) ? b : a), ahead[0]);
       const latest = m.at - LEAD_MS;
       const own = spent.filter((s) => s.player === tool.player);
       const at = weaving.ogcdBefore(tool.player, latest, Math.max(due, latest - WINDOW_MS), own);
