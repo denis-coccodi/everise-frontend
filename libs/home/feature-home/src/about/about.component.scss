@@ -1,0 +1,111 @@
+// Uses the theme's role tokens only.
+@use '../../../../ui/components/src/theme/breakpoints' as bp;
+
+// The crest beside the title, as on the home page.
+cdt-banner h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0;
+  padding-bottom: 0.5rem;
+  text-align: center;
+  font-size: 2.5rem;
+  line-height: 1.1;
+  text-shadow: var(--glow-heading);
+}
+
+.crest {
+  flex: none;
+  border-radius: var(--radius-md);
+}
+
+.intro {
+  margin: 0 auto;
+  max-width: 36rem;
+  text-align: center;
+  font-size: 1.05rem;
+  color: var(--color-contrast-soft);
+}
+
+cdt-banner cdt-community-links {
+  display: block;
+  margin-top: 1rem;
+}
+
+.open {
+  max-width: 48rem;
+  margin-bottom: 1.25rem;
+  color: var(--color-contrast-muted);
+}
+
+// The parts of the site: one column on phones, two from sm, three from lg;
+// the cards in a row end level.
+.parts {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+@include bp.up(sm) {
+  .parts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@include bp.up(lg) {
+  .parts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.15rem;
+}
+
+h3 cdt-icon {
+  color: var(--color-primary);
+}
+
+// The whole card opens the part: the title's link covers it.
+h3 a {
+  color: var(--color-heading);
+  text-decoration: none;
+}
+
+h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+cdt-card:hover {
+  border-color: var(--color-border-strong);
+}
+
+cdt-card:focus-within {
+  box-shadow: var(--shadow-focus);
+}
+
+h3 a:focus-visible {
+  outline: none;
+}
+
+cdt-card p {
+  margin-bottom: 0.75rem;
+  color: var(--color-contrast-muted);
+}
+
+// Kept to the card's bottom, under the text.
+.members {
+  align-self: flex-start;
+  margin-top: auto;
+}

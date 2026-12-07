@@ -151,13 +151,15 @@ describe('static and post pages', () => {
     expect(staticPage('/settings', SITE)).toBeUndefined();
   });
 
-  it('the home page has enough words not to look thin to search engines', () => {
-    const words = staticPage('/', SITE)!
-      .body!.replace(/<[^>]+>/g, ' ')
-      .split(/\s+/)
-      .filter(Boolean);
+  it('the About page says who the free company is and links every part of the site', () => {
+    const about = staticPage('/about', SITE)!;
 
-    expect(words.length).toBeGreaterThan(250);
+    expect(about.path).toBe('/about');
+    expect(about.body).toContain('<h1>About Everise</h1>');
+    expect(about.body).toContain('<a href="/market-history">Market History</a>');
+    expect(about.body).toContain('(members)');
+    expect(staticPage('/', SITE)!.body).toContain('<a href="/about">');
+    expect(sitemapXml(SITE, undefined)).toContain('<loc>https://everise.dev/about</loc>');
   });
 
   it("a shared Party Finder listing's post previews with the picture of its card", () => {

@@ -1,0 +1,35 @@
+<cdt-banner narrow>
+  <h1 class="logo-font">
+    <img class="crest" src="assets/images/everise-crest.png" alt="" width="48" height="48" />About everise
+  </h1>
+  <p class="intro">{{ intro }}</p>
+  <cdt-community-links look="buttons" />
+</cdt-banner>
+
+<div class="container page">
+  <section aria-labelledby="about-parts">
+    <h2 id="about-parts" class="xiv-label">What's on the site</h2>
+    <p class="open">
+      {{ open }}
+      @if (!isLoggedIn()) {
+        <a routerLink="/register">Sign up</a>
+      }
+    </p>
+    <ul class="parts">
+      @for (part of parts; track part.title) {
+        <li>
+          <cdt-card [stretch]="true">
+            <h3>
+              <cdt-icon [name]="part.icon" />
+              <a [routerLink]="part.path" [queryParams]="part.view ? { view: part.view } : null">{{ part.title }}</a>
+            </h3>
+            <p>{{ part.text }}</p>
+            @if (part.membersOnly) {
+              <span cdtTag="outline" class="members">Members</span>
+            }
+          </cdt-card>
+        </li>
+      }
+    </ul>
+  </section>
+</div>

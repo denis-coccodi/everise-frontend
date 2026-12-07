@@ -14,6 +14,10 @@ export const APP_ROUTES: Routes = [
   },
   { path: 'home', redirectTo: '' },
   {
+    path: 'about',
+    loadChildren: () => import('@everise/home/feature-home').then((m) => m.ABOUT_ROUTES),
+  },
+  {
     path: 'article',
     title: 'Article',
     // A post linked from the Everise Discord asks for sign-in first.
