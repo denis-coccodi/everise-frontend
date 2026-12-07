@@ -107,8 +107,11 @@ export default {
     }
 
     const secured = withSecurityHeaders(response, isDocs(pathname) ? DOCS_HEADERS : APP_HEADERS);
-    // Staging and previews never end up in search results.
-    if (!indexable) secured.headers.set('X-Robots-Tag', 'noindex');
+    // Staging and previews never end up in search results, nor do venue and
+    // event pages (venuePage, eventPage), even when sent without their words.
+    if (!indexable || VENUE_PAGE.test(pathname) || EVENT_PAGE.test(pathname)) {
+      secured.headers.set('X-Robots-Tag', 'noindex');
+    }
     return secured;
   },
 };

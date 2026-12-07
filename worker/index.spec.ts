@@ -30,4 +30,15 @@ describe('the Worker', () => {
       expect(response.status).not.toBe(301);
     }
   });
+
+  it('keeps venue and event pages out of search results even when the backend is slow', async () => {
+    const down = { ...env, API: { fetch: async () => new Response('', { status: 503 }) } };
+    for (const path of ['/venues/03SsBX8Q1dkl', '/events/56133']) {
+      const response = await worker.fetch(new Request(`https://everise.dev${path}`), down);
+
+      expect(response.headers.get('X-Robots-Tag')).toBe('noindex');
+    }
+    const list = await worker.fetch(new Request('https://everise.dev/settings'), env);
+    expect(list.headers.get('X-Robots-Tag')).toBeNull();
+  });
 });
