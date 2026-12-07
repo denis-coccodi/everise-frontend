@@ -20,6 +20,16 @@ const MISERY = 16535;
 const BLOOM = 3;
 // Rhizomata: one more Addersgall.
 const RHIZOMATA = 24309;
+// A reaper's Soulsow has no timer: it lasts until Harvest Moon spends it, and is up at the pull (sown out of combat,
+// where it's instant).
+const SOULSOW = 24387;
+const HARVEST_MOON = 24388;
+// A bard's Mage's Ballad takes its recast cut off at random while it's sung (Repertoire: an 80% chance on each
+// damage-over-time tick to take 7.5s off Heartbreak Shot and Rain of Death), so those charges aren't judged while it
+// lasts: 45s, or until the next song.
+const MAGES_BALLAD = 114;
+const SONG_MS = 45_000;
+const SONGS = new Set([MAGES_BALLAD, 116, 3559]); // and Army's Paeon, the Wanderer's Minuet
 
 // What a trait takes off a recast, which no tooltip of the action says: Enhanced Infuriate, 5s off Infuriate for each
 // Inner Beast, Steel Cyclone, Fell Cleave and Decimate (as `recastCuts` reads a tooltip: [match, action, seconds]).
@@ -55,7 +65,7 @@ const BEFORE_UPGRADE: Record<string, string> = { 'Double Check': 'Gauss Round', 
 
 function cutsOf(action: CatalogAction, mine: CatalogAction[]): { group: number; ms: number }[] {
   const said = (action.description ?? '').matchAll(
-    /reduces the recast time of (?:both )?([A-Z][\w' ]*?)(?: and ([A-Z][\w' ]*?))? by (\d+)(?:s\b| seconds)/gi,
+    /reduces the recast time of (?:both )?([A-Z][\w' ]*?)(?: and ([A-Z][\w' ]*?))? by (\d+(?:\.\d+)?)(?:s\b| seconds)/gi,
   );
   const cuts = [
     ...[...said].flatMap(([, first, second, seconds]) => [first, second].filter(Boolean).map((n) => ['', n, seconds])),
@@ -86,18 +96,35 @@ export function recastsShort(casts: LegalityCast[], byId: Map<number, CatalogAct
       s.back = s.charges < s.max ? s.back + s.recast : null;
     }
   };
+  // The cooldown groups Mage's Ballad may bring a charge back to, and until when. When it ends, they may all be back.
+  let song: { until: number; groups: Set<number> } | null = null;
   for (const cast of casts) {
     const action = byId.get(cast.action);
     if (!action) continue;
+    if (song && (cast.at > song.until || SONGS.has(cast.action))) {
+      for (const group of song.groups) {
+        const s = states.get(group);
+        if (s) Object.assign(s, { charges: s.max, back: null });
+      }
+      song = null;
+    }
+    if (SONGS.has(cast.action))
+      song =
+        cast.action === MAGES_BALLAD
+          ? { until: cast.at + SONG_MS, groups: new Set(recastCuts(action, mine).map((c) => c.group)) }
+          : null;
     const state = recastMsOf(action) ? states.get(action.cooldownGroup) : undefined;
     if (state) {
       advance(state, cast.at);
-      if (state.charges < 1) out.push({ cast, rule: 'recast', needs: `${action.name}'s recast` });
-      else {
+      const proc = song !== null && cast.at <= song.until && song.groups.has(action.cooldownGroup);
+      if (state.charges < 1) {
+        if (!proc) out.push({ cast, rule: 'recast', needs: `${action.name}'s recast` });
+      } else {
         state.charges--;
         state.back ??= cast.at + state.recast;
       }
     }
+    if (cast.action === MAGES_BALLAD) continue;
     for (const cut of recastCuts(action, mine)) {
       const target = states.get(cut.group);
       if (target?.back != null) target.back -= cut.ms;
@@ -157,9 +184,15 @@ export function enablersMissing(casts: LegalityCast[], mine: CatalogAction[], by
   let lilies = BLOOM;
   // A black mage's element: unknown (anything goes) until a cast grants one.
   let element: Element | null = null;
+  let sown = true;
   for (const cast of casts) {
     const action = byId.get(cast.action);
     if (!action) continue;
+    if (cast.action === SOULSOW || cast.action === HARVEST_MOON) {
+      if (cast.action === HARVEST_MOON && !sown) out.push({ cast, rule: 'enabler', needs: 'soulsow' });
+      sown = cast.action === SOULSOW;
+      continue;
+    }
     if (POOLS[cast.action]?.name === 'Lily') lilies++;
     if (cast.action === MISERY) {
       if (lilies < BLOOM) out.push({ cast, rule: 'blood lily', needs: '3 lilies spent' });
