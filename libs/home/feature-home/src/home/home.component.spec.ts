@@ -18,8 +18,8 @@ function relays() {
 }
 
 describe('HomeComponent Discord box', () => {
-  async function render(loggedIn: boolean) {
-    const authStore = { loggedIn: signal(loggedIn) };
+  async function render(loggedIn: boolean, checked = true) {
+    const authStore = { loggedIn: signal(loggedIn), getUserLoaded: signal(checked) };
     TestBed.configureTestingModule({
       imports: [HomeComponent],
       providers: [
@@ -65,6 +65,21 @@ describe('HomeComponent Discord box', () => {
     // Members know what's free: no note for them.
     expect(page.querySelector('cdt-banner .free')).toBeNull();
   });
+
+  it('tells guests about Everise', async () => {
+    const { page } = await render(false);
+
+    expect(page.querySelector('cdt-home-about h2')?.textContent).toContain('About Everise');
+  });
+
+  it("doesn't flash About at members while the session check runs", async () => {
+    const checking = await render(false, false);
+    expect(checking.page.querySelector('cdt-home-about')).toBeNull();
+    checking.authStore.loggedIn.set(true);
+    checking.authStore.getUserLoaded.set(true);
+    await checking.fixture.whenStable();
+    expect(checking.page.querySelector('cdt-home-about')).toBeNull();
+  });
 });
 
 describe('HomeComponent tabs', () => {
@@ -72,7 +87,7 @@ describe('HomeComponent tabs', () => {
     const relaysService = relays();
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthStore, useValue: { loggedIn: signal(loggedIn) } },
+        { provide: AuthStore, useValue: { loggedIn: signal(loggedIn), getUserLoaded: signal(true) } },
         { provide: LiveUpdates, useValue: { events$: NEVER } },
         { provide: RelaysService, useValue: relaysService },
         provideHttpClient(),
