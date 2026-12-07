@@ -18,6 +18,7 @@
 // branch below is a fallback in case that routing changes.
 
 import { docsResponse, isDocs } from './docs';
+import { APP_HEADERS, DOCS_HEADERS, withSecurityHeaders } from './security-headers';
 import { Article, articlePage } from './seo/article-page';
 import { SitemapData, robotsTxt, sitemapXml } from './seo/crawling';
 import { ListingFound, listingIdIn, listingPage } from './seo/listing-page';
@@ -102,11 +103,10 @@ export default {
       response = await env.ASSETS.fetch(request);
     }
 
-    if (indexable) return response;
+    const secured = withSecurityHeaders(response, isDocs(pathname) ? DOCS_HEADERS : APP_HEADERS);
     // Staging and previews never end up in search results.
-    const kept = new Response(response.body, response);
-    kept.headers.set('X-Robots-Tag', 'noindex');
-    return kept;
+    if (!indexable) secured.headers.set('X-Robots-Tag', 'noindex');
+    return secured;
   },
 };
 
