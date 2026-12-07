@@ -53,6 +53,7 @@ describe('Venues and Events pages', () => {
     expect(page.body).toContain('<a href="/events/7">Open mic</a>');
     expect(page.body).toContain('<a href="/venues">More venues on Light</a>');
     expect(page.jsonLd).toContainEqual(expect.objectContaining({ '@type': 'Place', name: 'The Heretic Knight' }));
+    expect(page.noindex).toBe(true);
   });
 
   it("the Events page links each of the week's events", () => {
@@ -79,15 +80,16 @@ describe('Venues and Events pages', () => {
     expect(page.jsonLd).toContainEqual(
       expect.objectContaining({ '@type': 'Event', startDate: event.startsAt, endDate: event.endsAt }),
     );
+    expect(page.noindex).toBe(true);
   });
 
-  it('the sitemap lists Venues, Events and their pages', () => {
+  it('the sitemap lists Venues and Events, but not their pages, kept out of search results', () => {
     const xml = sitemapXml(SITE, { articles: [], dataCentres: [], venues: ['03SsBX8Q1dkl'], events: [56133] });
 
     expect(xml).toContain('<loc>https://everise.dev/venues</loc>');
     expect(xml).toContain('<loc>https://everise.dev/events</loc>');
-    expect(xml).toContain('<loc>https://everise.dev/venues/03SsBX8Q1dkl</loc>');
-    expect(xml).toContain('<loc>https://everise.dev/events/56133</loc>');
+    expect(xml).not.toContain('/venues/03SsBX8Q1dkl');
+    expect(xml).not.toContain('/events/56133');
   });
 
   it('the home page links to Venues and Events', () => {

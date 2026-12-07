@@ -1,10 +1,9 @@
 // robots.txt and sitemap.xml, for search engines.
 
-import { eventPath } from './event-pages';
 import { dataCentrePage } from './party-finder-page';
-import { venuePath } from './venue-pages';
 
-// What GET /api/sitemap answers (an older backend: no venues or events).
+// What GET /api/sitemap answers. Its venues and events aren't listed: their
+// pages are kept out of search results (venuePage, eventPage).
 export interface SitemapData {
   articles: { id: string; updatedAt: string }[];
   dataCentres: string[];
@@ -47,8 +46,6 @@ export function sitemapXml(siteUrl: string, data: SitemapData | undefined, plann
     ...FIXED_PAGES.map((path) => entry(siteUrl + path)),
     ...(planner ? [entry(siteUrl + '/planner')] : []),
     ...(data?.dataCentres ?? []).map((name) => entry(siteUrl + dataCentrePage(name))),
-    ...(data?.venues ?? []).map((id) => entry(siteUrl + venuePath(id))),
-    ...(data?.events ?? []).map((id) => entry(siteUrl + eventPath(id))),
     ...(data?.articles ?? []).map((article) =>
       entry(`${siteUrl}/article/${encodeURIComponent(article.id)}`, article.updatedAt),
     ),
