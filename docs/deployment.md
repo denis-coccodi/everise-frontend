@@ -10,7 +10,8 @@ nav_order: 7
 The app runs on Cloudflare Workers. A small Worker script (`worker/index.ts`):
 
 - forwards `/api/*` to the backend Worker of the same environment, over a service binding;
-- serves every other path as a static file, with `index.html` for unknown paths;
+- answers every page of the app with `index.html` (deep links work): each one is listed in `assets.run_worker_first` in `wrangler.jsonc`, and `worker/app-routes.spec.ts` fails when a route of the app is missing there;
+- serves files (scripts, pictures) as they are, and any other address with `404.html` and a 404 status (`not_found_handling: "404-page"`), so search engines don't take a mistyped address for a page. A page that's switched off by a feature flag (the planner in production) gets the same 404;
 - gives the main pages their search-engine metadata (below).
 
 ```

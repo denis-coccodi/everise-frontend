@@ -41,4 +41,30 @@ describe('the Worker', () => {
     const list = await worker.fetch(new Request('https://everise.dev/settings'), env);
     expect(list.headers.get('X-Robots-Tag')).toBeNull();
   });
+
+  // As Cloudflare's assets answer with not_found_handling "404-page": the
+  // app at /, 404.html for any path that isn't a file.
+  const assets = {
+    fetch: async (request: Request) =>
+      new URL(request.url).pathname === '/'
+        ? new Response('<html>app</html>')
+        : new Response('<h1>Page not found</h1>', { status: 404 }),
+  };
+
+  it("answers the app's pages with the app, a deep link too", async () => {
+    for (const path of ['/settings', '/profile/avar/favorites', '/reset-password?token=t']) {
+      const response = await worker.fetch(new Request(`https://everise.dev${path}`), { ...env, ASSETS: assets });
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe('<html>app</html>');
+    }
+  });
+
+  it('answers the planner with the 404 page where it is switched off', async () => {
+    const off = { ...env, ASSETS: assets, API: { fetch: async () => new Response('', { status: 404 }) } };
+    const response = await worker.fetch(new Request('https://everise.dev/planner'), off);
+
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain('Page not found');
+  });
 });
