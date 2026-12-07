@@ -38,6 +38,7 @@
       "/login",
       "/register",
       "/robots.txt",
+      "/.well-known/security.txt",
       "/sitemap.xml"
     ]
   },

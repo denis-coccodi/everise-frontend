@@ -26,6 +26,8 @@ Every page is sent with HTTPS-only (HSTS, a year), `nosniff`, no framing by othe
 
 The policy lets pages load scripts only from the site, Turnstile and Cloudflare Web Analytics, plus the build's one inline `onload` handler by its hash. Pictures may come from any HTTPS site, since posts link them from many. Frames may come only from Turnstile and YouTube. A new outside script, frame or fetch needs its address added there first, or the browser blocks it. The documentation's pages may run their own inline scripts.
 
+`/.well-known/security.txt` (`worker/security-txt.ts`) tells security researchers where to report a problem: GitHub's private vulnerability reporting on either repository, so no email address is published. The Worker writes it on each request, with an `Expires` date 360 days ahead, so it never goes stale.
+
 ## Documentation
 
 The Worker also serves the documentation at the site's own address (`worker/docs.ts`), from the GitHub Pages sites both repositories build from their `docs/` folders:

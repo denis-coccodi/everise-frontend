@@ -10,7 +10,7 @@
 // card tags and structured data, and <cdt-root> the page's words as plain
 // HTML (worker/seo). The app only fills those in after it runs, which link
 // previews never wait for and not every crawler does. robots.txt and
-// sitemap.xml are written here too.
+// sitemap.xml are written here too, and /.well-known/security.txt.
 //
 // /guide/* and /docs/* are the documentation, from GitHub Pages (docs.ts).
 //
@@ -19,6 +19,7 @@
 
 import { docsResponse, isDocs } from './docs';
 import { APP_HEADERS, DOCS_HEADERS, withSecurityHeaders } from './security-headers';
+import { SECURITY_TXT_PATH, securityTxt } from './security-txt';
 import { Article, articlePage } from './seo/article-page';
 import { SitemapData, robotsTxt, sitemapXml } from './seo/crawling';
 import { ListingFound, listingIdIn, listingPage } from './seo/listing-page';
@@ -88,6 +89,8 @@ export default {
       url.searchParams.delete('dc');
       const rest = url.searchParams.size ? `&${url.searchParams}` : '';
       response = Response.redirect(`${url.origin}${dataCentrePage(oldDataCentre)}${rest}`, 301);
+    } else if (pathname === SECURITY_TXT_PATH) {
+      response = textResponse(securityTxt(env.SITE_URL, Date.now()), 'text/plain');
     } else if (pathname === '/robots.txt') {
       response = textResponse(robotsTxt(env.SITE_URL, indexable), 'text/plain');
     } else if (pathname === '/sitemap.xml') {
