@@ -9,7 +9,7 @@ export interface AboutPart {
   icon: 'shield' | 'party' | 'refresh' | 'bell' | 'compose' | 'calendar' | 'venue' | 'shuffle' | 'chart' | 'chat';
   text: string;
   membersOnly?: boolean;
-  // Shown only where that feature is switched on (FEATURES, the
-  // trunk-based skill), as a card across the grid, first.
+  // Shown only where that feature is switched on (the environment files'
+  // `features`, route data in app.routes.ts), as a card across the grid, first.
   feature?: 'planner';
 }
