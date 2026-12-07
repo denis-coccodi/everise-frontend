@@ -56,6 +56,7 @@ export function eventsPage(list: EventList | undefined): PageMeta {
 }
 
 // An event's page: what, when, where, who runs it, and its venue's page.
+// Kept out of search results: Partake is its home (as the venues').
 export function eventPage(found: EventFound, siteUrl: string): PageMeta {
   const { event, venue } = found;
   const where = [event.location, event.world, event.dataCentre].filter(Boolean).join(', ');
@@ -67,6 +68,7 @@ export function eventPage(found: EventFound, siteUrl: string): PageMeta {
     previewTitle: event.title,
     description: description.slice(0, 300),
     path,
+    noindex: true,
     image: event.banner ?? undefined,
     jsonLd: [
       {

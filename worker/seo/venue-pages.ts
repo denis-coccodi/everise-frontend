@@ -63,6 +63,8 @@ export function venuesPage(dataCentre: string, list: VenueList | undefined): Pag
 }
 
 // A venue's page: what it is, where, and the week's events held there.
+// Kept out of search results: FFXIV Venues is its home, and the copy here
+// would only compete with it (docs/features/events-and-venues.md).
 export function venuePage(found: VenueFound, siteUrl: string): PageMeta {
   const { venue, events } = found;
   const where = [venue.address, venue.world, venue.dataCentre].filter(Boolean).join(', ');
@@ -74,6 +76,7 @@ export function venuePage(found: VenueFound, siteUrl: string): PageMeta {
     previewTitle: venue.name,
     description: description.slice(0, 300),
     path,
+    noindex: true,
     image: venue.banner ?? undefined,
     jsonLd: [
       {
