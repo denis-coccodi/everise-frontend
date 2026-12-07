@@ -4,9 +4,9 @@
 #
 # Usage: scripts/smoke.sh read|create <frontend-url> [cookie-jar]
 #   e.g. scripts/smoke.sh read https://everise.dev
-#   read:   app shell, a deep link (SPA fallback), the default
-#           avatar, that the deployed bundle calls the relative /api, and that
-#           <frontend-url>/api reaches the backend. Writes nothing.
+#   read:   app shell, a deep link, the default avatar, the 404 page for an
+#           unknown address, that the deployed bundle calls the relative /api,
+#           and that <frontend-url>/api reaches the backend. Writes nothing.
 #   create: read, then register a random user. When the backend confirms
 #           emails, the sign-up answers "check your email" and signing in
 #           is refused until the link is opened; otherwise the user is read
@@ -67,7 +67,7 @@ image() {
 
 read_checks() {
   req 200 '<cdt-root'        "app shell"       "$FE/"
-  req 200 '<cdt-root'        "deep link (SPA)" "$FE/article/some-slug"
+  req 200 '<cdt-root'        "deep link"       "$FE/settings"
 
   # The API URL is baked into the bundle at build time: check the right build was deployed.
   # The minifier may quote it with ", ' or a backtick. Unminified builds keep
@@ -93,8 +93,10 @@ read_checks() {
 
   # After the bundle check: by then the new build is being served.
   image "default avatar" "$FE/assets/images/avatar-profile.png"
+  # An address the app has no page for: a real 404, not the app.
+  req 404 'Page not found' "unknown address (404 page)" "$FE/no-such-page"
 
-  # Answered by the backend through the service binding, not by the SPA fallback.
+  # Answered by the backend through the service binding, not by the app.
   req 200 '"tags"' "GET /api/tags via the frontend" "$API/tags"
 }
 

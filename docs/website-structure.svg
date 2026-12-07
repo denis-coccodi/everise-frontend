@@ -227,7 +227,7 @@
 <text x="40" y="1933" font-size="12.5" xml:space="preserve"><tspan fill="#1e293b">Session: an httpOnly cookie from the backend, sent with every call to the same-origin </tspan><tspan font-family="Consolas, SFMono-Regular, Menlo, monospace" font-size="12" fill="#1e293b">/api</tspan><tspan fill="#1e293b">. Members get the notifications bell in the header.</tspan></text>
 <text x="40" y="1957" font-size="12.5" xml:space="preserve"><tspan fill="#1e293b">Search engines: the Worker writes each public page’s title, description and words; event and venue pages are noindex, staging is never indexed.</tspan></text>
 <text x="40" y="1981" font-size="12.5" xml:space="preserve"><tspan fill="#1e293b">Accessibility (WCAG 2.2 AA): every page has its own title and one </tspan><tspan font-family="Consolas, SFMono-Regular, Menlo, monospace" font-size="12" fill="#1e293b">&lt;main&gt;</tspan><tspan fill="#1e293b">; a page change moves the focus to it; dialogs keep the focus inside.</tspan></text>
-<text x="40" y="2005" font-size="12.5" xml:space="preserve"><tspan fill="#1e293b">Pages are lazy-loaded per route; a deep link is served the app shell by Cloudflare (SPA fallback).</tspan></text>
+<text x="40" y="2005" font-size="12.5" xml:space="preserve"><tspan fill="#1e293b">Pages are lazy-loaded per route; the Worker serves deep links the app shell, unknown addresses a 404.</tspan></text>
 <rect x="40" y="2025" width="58.3" height="17" rx="8.5" fill="#7c3aed"/>
 <text x="69.15" y="2037.5" font-size="10" font-weight="600" fill="#ffffff" text-anchor="middle">signed in</text>
 <rect x="106.3" y="2025" width="48.9" height="17" rx="8.5" fill="#64748b"/>

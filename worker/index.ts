@@ -93,6 +93,12 @@ export default {
       url.searchParams.delete('dc');
       const rest = url.searchParams.size ? `&${url.searchParams}` : '';
       response = Response.redirect(`${url.origin}${dataCentrePage(oldDataCentre)}${rest}`, 301);
+    } else if (pathname.length > 1 && pathname.endsWith('/')) {
+      // A page's address with a slash at the end (the docs' pages, which
+      // end in one, are answered above): for good at the one without, its
+      // canonical address.
+      const url = new URL(request.url);
+      response = Response.redirect(`${url.origin}${pathname.replace(/\/+$/, '')}${url.search}`, 301);
     } else if (pathname === SECURITY_TXT_PATH) {
       response = textResponse(securityTxt(env.SITE_URL, Date.now()), 'text/plain');
     } else if (pathname === '/robots.txt') {
@@ -103,7 +109,7 @@ export default {
         plannerOn(request, env),
       ]);
       response = textResponse(sitemapXml(env.SITE_URL, data, planner), 'application/xml');
-    } else if (request.method === 'GET') {
+    } else if (request.method === 'GET' || request.method === 'HEAD') {
       const meta = await pageMeta(request, env, pathname);
       response =
         meta === NOT_FOUND
@@ -126,8 +132,8 @@ export default {
 };
 
 // What the page at `pathname` says about itself, or undefined to serve the
-// app as it is.
-// NOT_FOUND for a page that's switched off here.
+// app as it is. NOT_FOUND for a page that's switched off here, or a post,
+// venue or event the backend says doesn't exist (not when it's only slow).
 async function pageMeta(
   request: Request,
   env: Env,
@@ -137,7 +143,8 @@ async function pageMeta(
   if (article) {
     // The post's id, or the slug an old link used.
     const key = encodeURIComponent(decodeURIComponent(article[1]));
-    const answer = await apiJson<{ article: Article }>(request, env, `/articles/${key}`);
+    const answer = await apiRead<{ article: Article }>(request, env, `/articles/${key}`);
+    if (answer === NOT_FOUND) return NOT_FOUND;
     return answer && articlePage(answer.article, env.SITE_URL);
   }
   const listingId = listingIdIn(pathname);
@@ -148,7 +155,8 @@ async function pageMeta(
   const venue = VENUE_PAGE.exec(pathname);
   if (venue) {
     const id = encodeURIComponent(decodeURIComponent(venue[1]));
-    const found = await apiJson<VenueFound>(request, env, `/venues/${id}`, BOARD_WAIT_MS);
+    const found = await apiRead<VenueFound>(request, env, `/venues/${id}`, BOARD_WAIT_MS);
+    if (found === NOT_FOUND) return NOT_FOUND;
     return found && venuePage(found, env.SITE_URL);
   }
   if (pathname === '/venues' || pathname === '/venues/') {
@@ -158,7 +166,8 @@ async function pageMeta(
   }
   const event = EVENT_PAGE.exec(pathname);
   if (event) {
-    const found = await apiJson<EventFound>(request, env, `/events/${event[1]}`, BOARD_WAIT_MS);
+    const found = await apiRead<EventFound>(request, env, `/events/${event[1]}`, BOARD_WAIT_MS);
+    if (found === NOT_FOUND) return NOT_FOUND;
     return found && eventPage(found, env.SITE_URL);
   }
   if (pathname === '/events' || pathname === '/events/') {
@@ -226,12 +235,25 @@ async function withMeta(request: Request, env: Env, meta: PageMeta): Promise<Res
 // An answer from the backend, or undefined when it fails or takes longer
 // than `waitMs`: the page is then sent without it.
 async function apiJson<T>(request: Request, env: Env, path: string, waitMs?: number): Promise<T | undefined> {
+  const answer = await apiRead<T>(request, env, path, waitMs);
+  return answer === NOT_FOUND ? undefined : answer;
+}
+
+// apiJson, telling apart the backend saying it doesn't exist (404):
+// NOT_FOUND.
+async function apiRead<T>(
+  request: Request,
+  env: Env,
+  path: string,
+  waitMs?: number,
+): Promise<T | typeof NOT_FOUND | undefined> {
   const origin = new URL(request.url).origin;
   const read = (async () => {
     try {
       const answer = await env.API.fetch(
         new Request(`${origin}/api${path}`, { headers: { Accept: 'application/json' } }),
       );
+      if (answer.status === 404) return NOT_FOUND;
       return answer.ok ? ((await answer.json()) as T) : undefined;
     } catch {
       return undefined;

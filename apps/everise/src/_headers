@@ -1,5 +1,5 @@
 # The security headers for the files Cloudflare serves without the Worker
-# (the app's other pages, its scripts and pictures). They are written in
+# (the 404 page, the app's scripts and pictures). They are written in
 # worker/security-headers.ts, which the Worker adds to the pages it answers;
 # worker/security-headers.spec.ts checks this file matches it.
 /*

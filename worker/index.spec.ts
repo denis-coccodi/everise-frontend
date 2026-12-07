@@ -66,5 +66,34 @@ describe('the Worker', () => {
 
     expect(response.status).toBe(404);
     expect(await response.text()).toContain('Page not found');
+
+    const head = await worker.fetch(new Request('https://everise.dev/planner', { method: 'HEAD' }), off);
+    expect(head.status).toBe(404);
+  });
+
+  it('answers a post, venue or event the backend says is gone with the 404 page', async () => {
+    const gone = { ...env, ASSETS: assets, API: { fetch: async () => new Response('', { status: 404 }) } };
+    for (const path of ['/article/old-post', '/venues/03SsBX8Q1dkl', '/events/56133']) {
+      const response = await worker.fetch(new Request(`https://everise.dev${path}`), gone);
+
+      expect(response.status, path).toBe(404);
+    }
+  });
+
+  it('answers them with the app when the backend is only slow or down', async () => {
+    const down = { ...env, ASSETS: assets, API: { fetch: async () => new Response('', { status: 503 }) } };
+    for (const path of ['/article/a-post', '/venues/03SsBX8Q1dkl', '/events/56133']) {
+      const response = await worker.fetch(new Request(`https://everise.dev${path}`), down);
+
+      expect(response.status, path).toBe(200);
+      expect(await response.text()).toBe('<html>app</html>');
+    }
+  });
+
+  it("moves a page's address with a slash at the end to the one without, keeping the query", async () => {
+    const response = await worker.fetch(new Request('https://everise.dev/about/?ref=x'), env);
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get('Location')).toBe('https://everise.dev/about?ref=x');
   });
 });
