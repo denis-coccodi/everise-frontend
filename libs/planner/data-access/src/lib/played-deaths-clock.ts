@@ -72,7 +72,7 @@ export function clockVotes(
     };
     for (const [player, p] of at) {
       const angle = Math.atan2(p.y - middle.y, p.x - middle.x);
-      const nearest = spots.reduce((best, s) => (gap(s[1], angle) < gap(best[1], angle) ? s : best));
+      const nearest = spots.reduce((best, s) => (gap(s[1], angle) < gap(best[1], angle) ? s : best), spots[0]);
       const mine = votes.get(player) ?? new Map<Spot, number>();
       mine.set(nearest[0], (mine.get(nearest[0]) ?? 0) + 1);
       votes.set(player, mine);

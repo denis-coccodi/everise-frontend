@@ -190,7 +190,7 @@ function offClock(map: DeathMap, spots: Spots): Map<number, { at: number; wants:
     const { x, y } = map.snapshot.centre;
     if (!wants.length || Math.hypot(p.x - x, p.y - y) < MIDDLE) return [];
     const at = bearing(map, p);
-    const want = wants.reduce((best, w) => (apart(at, w) < apart(at, best) ? w : best));
+    const want = wants.reduce((best, w) => (apart(at, w) < apart(at, best) ? w : best), wants[0]);
     const nearest = Math.min(...all.map((w) => apart(at, w)));
     return [
       { id: p.id, off: apart(at, want) > SLACK && apart(at, want) > nearest, at: hour(at), wants: wants.map(hour) },

@@ -34,7 +34,7 @@ export function macrocosmosUses(
       const ahead = raidwides.filter((r) => r.at - LEAD_MS >= due);
       if (!ahead.length) break;
       const window = ahead.filter((r) => r.at < ahead[0].at + PICK_MS);
-      const m = window.reduce((a, b) => (heavy(b) > heavy(a) ? b : a));
+      const m = window.reduce((a, b) => (heavy(b) > heavy(a) ? b : a), window[0]);
       const latest = m.at - LEAD_MS - action.castMs;
       const at = weaving.gcdBefore(p.id, latest, Math.max(due, latest - WINDOW_MS), action.castMs, own);
       if (at === null) {

@@ -140,7 +140,7 @@ export function best(
     tool.action === SOTERIA
       ? (holder ?? null)
       : tool.effects.some((e) => e.target === 'target')
-        ? others.reduce((a, b) => (b[1] > a[1] ? b : a))[0]
+        ? others.reduce((a, b) => (b[1] > a[1] ? b : a), others[0])[0]
         : null;
   let found: Candidate | null = null;
   const end = tool.delayed?.delaysMs[0] ?? 0;

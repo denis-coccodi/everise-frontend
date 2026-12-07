@@ -77,7 +77,7 @@ export class TurnstileComponent {
 
   constructor() {
     afterNextRender(() => {
-      if (this.siteKey) this.render();
+      if (this.siteKey) void this.render();
     });
     inject(DestroyRef).onDestroy(() => {
       if (this.api && this.widgetId !== undefined) this.api.remove(this.widgetId);
