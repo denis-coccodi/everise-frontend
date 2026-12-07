@@ -6,38 +6,65 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-09-01",
 
-  // The Angular build, with index.html for unknown paths so deep links work.
+  // The Angular build. Unknown addresses get 404.html with a 404 status, so
+  // search engines don't take them for pages; the app's own pages are all in
+  // run_worker_first, which answers them with index.html (deep links work).
   // Build with the matching configuration before deploying:
   // `--configuration=production` here, `--configuration=staging` for `--env staging`.
   // /api/* runs the Worker first (worker/index.ts), which forwards it to the backend.
   "assets": {
     "directory": "./dist/apps/everise",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    // The API, and the pages that get their own tags and words (worker/seo).
+    "not_found_handling": "404-page",
+    // The API, and every page of the app (worker/app-routes.spec.ts checks
+    // them against its routes); some get their own tags and words (worker/seo).
     "run_worker_first": [
       "/api/*",
       "/article/*",
+      "/editor",
+      "/editor/",
+      "/editor/*",
+      "/settings",
+      "/settings/",
+      "/profile/*",
       "/",
       "/home",
+      "/home/",
       "/party-finder",
+      "/party-finder/",
       "/party-finder/*",
       "/market-history",
+      "/market-history/",
       "/venues",
+      "/venues/",
       "/venues/*",
       "/events",
+      "/events/",
       "/events/*",
       "/planner",
+      "/planner/",
       "/guide",
       "/guide/*",
       "/docs",
       "/docs/*",
       "/roulette",
+      "/roulette/",
       "/waking-sands",
+      "/waking-sands/",
       "/about",
+      "/about/",
       "/privacy",
+      "/privacy/",
       "/login",
+      "/login/",
       "/register",
+      "/register/",
+      "/confirm-email",
+      "/confirm-email/",
+      "/forgot-password",
+      "/forgot-password/",
+      "/reset-password",
+      "/reset-password/",
       "/robots.txt",
       "/.well-known/security.txt",
       "/sitemap.xml"

@@ -1,0 +1,76 @@
+<!doctype html>
+<!--
+  The page for an address the site doesn't have, sent with a 404 status
+  (wrangler.jsonc: not_found_handling "404-page"; worker/index.ts sends it
+  too, for a page that's switched off). Plain HTML, without the app: it
+  loads nothing but the crest.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page not found · Everise</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <style>
+      :root {
+        color-scheme: dark light;
+        --base: #0b1226;
+        --text: #e8ecf6;
+        --muted: #aab3c8;
+        --link: #5fd4d8;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --base: #f4f6fb;
+          --text: #18203a;
+          --muted: #4a5470;
+          --link: #0b6e74;
+        }
+      }
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 1.5rem;
+        box-sizing: border-box;
+        background: var(--base);
+        color: var(--text);
+        font-family: system-ui, sans-serif;
+        text-align: center;
+      }
+      main {
+        max-width: 28rem;
+      }
+      img {
+        border-radius: 0.5rem;
+      }
+      h1 {
+        margin: 1rem 0 0.5rem;
+        font-size: 1.75rem;
+      }
+      p {
+        margin: 0 0 1.25rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      a {
+        color: var(--link);
+        font-weight: 600;
+      }
+      a:focus-visible {
+        outline: 2px solid var(--link);
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/assets/images/everise-crest.png" alt="" width="64" height="64" />
+      <h1>Page not found</h1>
+      <p>There's nothing at this address. The link may be old, or mistyped.</p>
+      <p><a href="/">Go to the home page</a> · <a href="/about">What's on the site</a></p>
+    </main>
+  </body>
+</html>

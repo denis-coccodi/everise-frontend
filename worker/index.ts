@@ -3,7 +3,7 @@
 // /api/* is forwarded to the backend Worker over a service binding (API), so the
 // browser only ever talks to this site: no CORS, first-party cookies, and one
 // Cloudflare Access login on staging. Everything else is a static file, with
-// index.html for unknown paths (single-page-application fallback).
+// a 404 page (404.html, with its status) for addresses the app doesn't have.
 //
 // The pages search engines and link previews read also pass through here:
 // their <head> gets the page's own title, description, canonical address,
@@ -14,8 +14,10 @@
 //
 // /guide/* and /docs/* are the documentation, from GitHub Pages (docs.ts).
 //
-// Only the paths in assets.run_worker_first reach this script; the ASSETS
-// branch below is a fallback in case that routing changes.
+// Only the paths in assets.run_worker_first reach this script: the API, and
+// every page of the app (app-routes.spec.ts checks the list against the
+// app's routes), which it answers with index.html. Any other address is a
+// file, or Cloudflare's 404 page.
 
 import { docsResponse, isDocs } from './docs';
 import { APP_HEADERS, DOCS_HEADERS, withSecurityHeaders } from './security-headers';
@@ -55,6 +57,8 @@ interface HtmlRewriter {
 }
 declare const HTMLRewriter: { new (): HtmlRewriter };
 
+// What pageMeta answers for a page that's switched off here.
+const NOT_FOUND = 'not-found';
 const ARTICLE_PAGE = /^\/article\/([^/]+)\/?$/;
 const VENUE_PAGE = /^\/venues\/([^/]+)\/?$/;
 const EVENT_PAGE = /^\/events\/(\d+)\/?$/;
@@ -89,6 +93,12 @@ export default {
       url.searchParams.delete('dc');
       const rest = url.searchParams.size ? `&${url.searchParams}` : '';
       response = Response.redirect(`${url.origin}${dataCentrePage(oldDataCentre)}${rest}`, 301);
+    } else if (pathname.length > 1 && pathname.endsWith('/')) {
+      // A page's address with a slash at the end (the docs' pages, which
+      // end in one, are answered above): for good at the one without, its
+      // canonical address.
+      const url = new URL(request.url);
+      response = Response.redirect(`${url.origin}${pathname.replace(/\/+$/, '')}${url.search}`, 301);
     } else if (pathname === SECURITY_TXT_PATH) {
       response = textResponse(securityTxt(env.SITE_URL, Date.now()), 'text/plain');
     } else if (pathname === '/robots.txt') {
@@ -99,11 +109,16 @@ export default {
         plannerOn(request, env),
       ]);
       response = textResponse(sitemapXml(env.SITE_URL, data, planner), 'application/xml');
-    } else if (request.method === 'GET') {
+    } else if (request.method === 'GET' || request.method === 'HEAD') {
       const meta = await pageMeta(request, env, pathname);
-      response = meta ? await withMeta(request, env, meta) : await env.ASSETS.fetch(request);
+      response =
+        meta === NOT_FOUND
+          ? await notFound(request, env)
+          : meta
+            ? await withMeta(request, env, meta)
+            : await appPage(request, env);
     } else {
-      response = await env.ASSETS.fetch(request);
+      response = await appPage(request, env);
     }
 
     const secured = withSecurityHeaders(response, isDocs(pathname) ? DOCS_HEADERS : APP_HEADERS);
@@ -117,13 +132,19 @@ export default {
 };
 
 // What the page at `pathname` says about itself, or undefined to serve the
-// app as it is.
-async function pageMeta(request: Request, env: Env, pathname: string): Promise<PageMeta | undefined> {
+// app as it is. NOT_FOUND for a page that's switched off here, or a post,
+// venue or event the backend says doesn't exist (not when it's only slow).
+async function pageMeta(
+  request: Request,
+  env: Env,
+  pathname: string,
+): Promise<PageMeta | typeof NOT_FOUND | undefined> {
   const article = ARTICLE_PAGE.exec(pathname);
   if (article) {
     // The post's id, or the slug an old link used.
     const key = encodeURIComponent(decodeURIComponent(article[1]));
-    const answer = await apiJson<{ article: Article }>(request, env, `/articles/${key}`);
+    const answer = await apiRead<{ article: Article }>(request, env, `/articles/${key}`);
+    if (answer === NOT_FOUND) return NOT_FOUND;
     return answer && articlePage(answer.article, env.SITE_URL);
   }
   const listingId = listingIdIn(pathname);
@@ -134,7 +155,8 @@ async function pageMeta(request: Request, env: Env, pathname: string): Promise<P
   const venue = VENUE_PAGE.exec(pathname);
   if (venue) {
     const id = encodeURIComponent(decodeURIComponent(venue[1]));
-    const found = await apiJson<VenueFound>(request, env, `/venues/${id}`, BOARD_WAIT_MS);
+    const found = await apiRead<VenueFound>(request, env, `/venues/${id}`, BOARD_WAIT_MS);
+    if (found === NOT_FOUND) return NOT_FOUND;
     return found && venuePage(found, env.SITE_URL);
   }
   if (pathname === '/venues' || pathname === '/venues/') {
@@ -144,7 +166,8 @@ async function pageMeta(request: Request, env: Env, pathname: string): Promise<P
   }
   const event = EVENT_PAGE.exec(pathname);
   if (event) {
-    const found = await apiJson<EventFound>(request, env, `/events/${event[1]}`, BOARD_WAIT_MS);
+    const found = await apiRead<EventFound>(request, env, `/events/${event[1]}`, BOARD_WAIT_MS);
+    if (found === NOT_FOUND) return NOT_FOUND;
     return found && eventPage(found, env.SITE_URL);
   }
   if (pathname === '/events' || pathname === '/events/') {
@@ -162,8 +185,8 @@ async function pageMeta(request: Request, env: Env, pathname: string): Promise<P
     return partyFinderPage(dataCentre, board, env.SITE_URL, Date.now());
   }
   if (pathname === '/planner' || pathname === '/planner/') {
-    // Switched off, it's left to the app (which has no such page then).
-    return (await plannerOn(request, env)) ? plannerPage(new URL(request.url)) : undefined;
+    // Switched off, the app has no such page: not found.
+    return (await plannerOn(request, env)) ? plannerPage(new URL(request.url)) : NOT_FOUND;
   }
   const path = pathname.replace(/(.)\/$/, '$1');
   const home = path === '/' || path === '/home';
@@ -176,6 +199,20 @@ async function pageMeta(request: Request, env: Env, pathname: string): Promise<P
 // then (the `planner` feature), and answers 404 otherwise.
 async function plannerOn(request: Request, env: Env): Promise<boolean> {
   return !!(await apiJson<{ available: boolean }>(request, env, '/planner/available', PLANNER_WAIT_MS));
+}
+
+// The app, for any of its pages: its index.html (the assets answer 404 for
+// a path that isn't a file).
+function appPage(request: Request, env: Env): Promise<Response> {
+  const origin = new URL(request.url).origin;
+  return env.ASSETS.fetch(new Request(`${origin}/`, { method: request.method, headers: request.headers }));
+}
+
+// The site's 404 page (404.html), with its status: what the assets answer
+// for an address that isn't a file.
+function notFound(request: Request, env: Env): Promise<Response> {
+  const origin = new URL(request.url).origin;
+  return env.ASSETS.fetch(new Request(`${origin}/__not-found`, { headers: request.headers }));
 }
 
 // The app's page with the page's tags in its <head> and its words in
@@ -198,12 +235,25 @@ async function withMeta(request: Request, env: Env, meta: PageMeta): Promise<Res
 // An answer from the backend, or undefined when it fails or takes longer
 // than `waitMs`: the page is then sent without it.
 async function apiJson<T>(request: Request, env: Env, path: string, waitMs?: number): Promise<T | undefined> {
+  const answer = await apiRead<T>(request, env, path, waitMs);
+  return answer === NOT_FOUND ? undefined : answer;
+}
+
+// apiJson, telling apart the backend saying it doesn't exist (404):
+// NOT_FOUND.
+async function apiRead<T>(
+  request: Request,
+  env: Env,
+  path: string,
+  waitMs?: number,
+): Promise<T | typeof NOT_FOUND | undefined> {
   const origin = new URL(request.url).origin;
   const read = (async () => {
     try {
       const answer = await env.API.fetch(
         new Request(`${origin}/api${path}`, { headers: { Accept: 'application/json' } }),
       );
+      if (answer.status === 404) return NOT_FOUND;
       return answer.ok ? ((await answer.json()) as T) : undefined;
     } catch {
       return undefined;
