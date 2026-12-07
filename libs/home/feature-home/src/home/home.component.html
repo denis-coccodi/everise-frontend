@@ -4,7 +4,7 @@
       <img class="crest" src="assets/images/everise-crest.png" alt="" width="64" height="64" />everise
     </h1>
     <p>A laid-back, friendly free company. Everyone is welcome.</p>
-    @if (!isLoggedIn()) {
+    @if (userChecked() && !isLoggedIn()) {
       <!-- Guests: anyone can join, and what an account is for. -->
       <p class="join">
         <strong>Anyone can <a routerLink="/register">sign up</a>, in the free company or not.</strong> With an account

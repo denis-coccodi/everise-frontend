@@ -18,8 +18,8 @@ function relays() {
 }
 
 describe('HomeComponent Discord box', () => {
-  async function render(loggedIn: boolean) {
-    const authStore = { loggedIn: signal(loggedIn) };
+  async function render(loggedIn: boolean, checked = true) {
+    const authStore = { loggedIn: signal(loggedIn), getUserLoaded: signal(checked) };
     TestBed.configureTestingModule({
       imports: [HomeComponent],
       providers: [
@@ -71,6 +71,12 @@ describe('HomeComponent Discord box', () => {
 
     expect(page.querySelector('cdt-banner .join a[href="/about"]')?.textContent).toContain("What's on the site?");
   });
+
+  it("doesn't flash the guests' banner at members while the session check runs", async () => {
+    const { page } = await render(false, false);
+
+    expect(page.querySelector('cdt-banner .join')).toBeNull();
+  });
 });
 
 describe('HomeComponent tabs', () => {
@@ -78,7 +84,7 @@ describe('HomeComponent tabs', () => {
     const relaysService = relays();
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthStore, useValue: { loggedIn: signal(loggedIn) } },
+        { provide: AuthStore, useValue: { loggedIn: signal(loggedIn), getUserLoaded: signal(true) } },
         { provide: LiveUpdates, useValue: { events$: NEVER } },
         { provide: RelaysService, useValue: relaysService },
         provideHttpClient(),

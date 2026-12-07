@@ -91,14 +91,6 @@ cdt-card:hover {
   border-color: var(--color-border-strong);
 }
 
-cdt-card:focus-within {
-  box-shadow: var(--shadow-focus);
-}
-
-h3 a:focus-visible {
-  outline: none;
-}
-
 cdt-card p {
   margin-bottom: 0.75rem;
   color: var(--color-contrast-muted);

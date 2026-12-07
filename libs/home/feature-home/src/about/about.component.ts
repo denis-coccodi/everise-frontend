@@ -20,7 +20,11 @@ import { ABOUT_INTRO, ABOUT_OPEN, ABOUT_PARTS } from './about-content';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AboutComponent {
-  protected readonly isLoggedIn = inject(AuthStore).loggedIn;
+  private readonly authStore = inject(AuthStore);
+  protected readonly isLoggedIn = this.authStore.loggedIn;
+  // Whether the session check has answered: until then a member counts as
+  // signed out, and the sign-up link would flash.
+  protected readonly userChecked = this.authStore.getUserLoaded;
   protected readonly intro = ABOUT_INTRO;
   protected readonly open = ABOUT_OPEN;
   protected readonly parts = ABOUT_PARTS;

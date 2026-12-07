@@ -6,10 +6,13 @@ import { AboutComponent } from './about.component';
 import { ABOUT_PARTS } from './about-content';
 
 describe('AboutComponent', () => {
-  async function render(loggedIn: boolean) {
+  async function render(loggedIn: boolean, checked = true) {
     TestBed.configureTestingModule({
       imports: [AboutComponent],
-      providers: [provideRouter([]), { provide: AuthStore, useValue: { loggedIn: signal(loggedIn) } }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthStore, useValue: { loggedIn: signal(loggedIn), getUserLoaded: signal(checked) } },
+      ],
     });
     const fixture = TestBed.createComponent(AboutComponent);
     await fixture.whenStable();
@@ -35,5 +38,9 @@ describe('AboutComponent', () => {
 
   it("doesn't ask members to sign up", async () => {
     expect((await render(true)).querySelector('.open a[href="/register"]')).toBeNull();
+  });
+
+  it("doesn't flash the sign-up link at members while the session check runs", async () => {
+    expect((await render(false, false)).querySelector('.open a[href="/register"]')).toBeNull();
   });
 });

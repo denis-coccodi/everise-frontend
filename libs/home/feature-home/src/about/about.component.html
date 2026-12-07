@@ -11,7 +11,7 @@
     <h2 id="about-parts" class="xiv-label">What's on the site</h2>
     <p class="open">
       {{ open }}
-      @if (!isLoggedIn()) {
+      @if (userChecked() && !isLoggedIn()) {
         <a routerLink="/register">Sign up</a>
       }
     </p>

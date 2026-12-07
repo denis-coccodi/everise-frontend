@@ -62,7 +62,9 @@ export function staticPage(path: string, siteUrl: string, options: { planner?: b
     case '/about':
       return {
         title: 'About Everise · FFXIV free company on Odin (Light)',
-        description: ABOUT_INTRO + ' The site is open to everyone.',
+        description:
+          'Everise, a social FFXIV free company on Odin (Light, EU), and its site: Party Finder, events, venues, ' +
+          'roulette and more, open to everyone.',
         path: '/about',
         body:
           shell(
