@@ -9,7 +9,7 @@ Repo: `denis-coccodi/everise-frontend`, branch `main`. Cloudflare account ID: `b
 
 | Environment | Worker    | URL                         | Build configuration / env file            | `/api` goes to                                        | wrangler                                                       |
 | ----------- | --------- | --------------------------- | ----------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------- |
-| local       | —         | http://localhost:4200       | `development` / `debug`: `environment.ts` | http://localhost:8080/api, called directly (editable) | `npx wrangler dev` (`npm run start-worker`)                    |
+| local       | —         | http://localhost:4200       | `development` / `debug`: `environment.ts` | http://localhost:8080/api, called directly (editable) | `npm start` (`ng serve`)                                       |
 | staging     | `staging` | https://staging.everise.dev | `staging`: `environment.staging.ts`       | backend Worker `be-staging` (service binding)         | `npx wrangler deploy --env staging` (`npm run deploy:staging`) |
 | production  | `prod`    | https://everise.dev         | `production`: `environment.prod.ts`       | backend Worker `be-prod` (service binding)            | `npx wrangler deploy` (`npm run deploy`)                       |
 

@@ -17,19 +17,18 @@ You need Node.js 22 and npm, and the [backend](https://github.com/denis-coccodi/
 
 ## Commands
 
-| Command                                                                 | What it does                                                                    |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `npm start`                                                             | Dev server on port 4200                                                         |
-| `npx nx run-many -t lint test`                                          | Lint and unit-test every project                                                |
-| `npx nx run everise:build --configuration=production`                   | Production build in `dist/apps/everise` (`staging` for the staging build)       |
-| `npm run start-worker`                                                  | Build, then serve with `wrangler dev` as deployed (with the Worker's SEO pages) |
-| `npx nx graph`                                                          | The live project graph                                                          |
-| `npm run api-types`                                                     | Regenerate the API types from the backend's `openapi.json`                      |
-| `node scripts/check-sizes.mjs`                                          | Check every file is within its size limit                                       |
-| `node scripts/check-structure.mjs`                                      | Check every file is in the right folder                                         |
-| `node scripts/check-mobile-first.mjs`                                   | Check styles are written for phones first                                       |
-| `node tools/diagrams/frontend-structure.js docs/frontend-structure.svg` | Regenerate the libraries diagram (`website-structure.js` for the pages)         |
-| `node tools/crest/update-crest.mjs`                                     | Redraw the crest and `favicon.ico` from the free company's Lodestone page       |
+| Command                                                                 | What it does                                                              |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `npm start`                                                             | Dev server on port 4200                                                   |
+| `npx nx run-many -t lint test`                                          | Lint and unit-test every project                                          |
+| `npx nx run everise:build --configuration=production`                   | Production build in `dist/apps/everise` (`staging` for the staging build) |
+| `npx nx graph`                                                          | The live project graph                                                    |
+| `npm run api-types`                                                     | Regenerate the API types from the backend's `openapi.json`                |
+| `node scripts/check-sizes.mjs`                                          | Check every file is within its size limit                                 |
+| `node scripts/check-structure.mjs`                                      | Check every file is in the right folder                                   |
+| `node scripts/check-mobile-first.mjs`                                   | Check styles are written for phones first                                 |
+| `node tools/diagrams/frontend-structure.js docs/frontend-structure.svg` | Regenerate the libraries diagram (`website-structure.js` for the pages)   |
+| `node tools/crest/update-crest.mjs`                                     | Redraw the crest and `favicon.ico` from the free company's Lodestone page |
 
 ## Before pushing
 

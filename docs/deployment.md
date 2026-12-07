@@ -24,7 +24,7 @@ Because `/api` is same-origin, the session cookie and the live-updates WebSocket
 
 Every page is sent with HTTPS-only (HSTS, a year), `nosniff`, no framing by other sites, a `strict-origin-when-cross-origin` referrer and a Content Security Policy, all written in `worker/security-headers.ts`. The Worker adds them to the pages it answers. `apps/everise/src/_headers` gives them to the files Cloudflare serves without the Worker, and a spec checks the two match.
 
-The policy lets pages load scripts only from the site, Turnstile and Cloudflare Web Analytics, plus the build's one inline `onload` handler by its hash. Fetches may also go to the local backend on port 8080, for `npm run start-worker`. Pictures may come from any HTTPS site, since posts link them from many. Frames may come only from Turnstile and YouTube. A new outside script, frame or fetch needs its address added there first, or the browser blocks it. The documentation's pages may run their own inline scripts.
+The policy lets pages load scripts only from the site, Turnstile and Cloudflare Web Analytics, plus the build's one inline `onload` handler by its hash. Pictures may come from any HTTPS site, since posts link them from many. Frames may come only from Turnstile and YouTube. A new outside script, frame or fetch needs its address added there first, or the browser blocks it. The documentation's pages may run their own inline scripts.
 
 ## Documentation
 
