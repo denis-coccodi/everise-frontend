@@ -27,8 +27,15 @@ const SOURCES: Record<string, string[]> = {
   // files are previewed from blob: addresses.
   'img-src': ["'self'", 'data:', 'blob:', 'https:'],
   // The XLS export fetches the game icons from XIVAPI; the analytics beacon
-  // reports to Cloudflare.
-  'connect-src': ["'self'", 'https://v2.xivapi.com', 'https://cloudflareinsights.com'],
+  // reports to Cloudflare. `npm run start-worker` serves the debug build,
+  // which calls the local backend on port 8080 (environment.ts).
+  'connect-src': [
+    "'self'",
+    'https://v2.xivapi.com',
+    'https://cloudflareinsights.com',
+    'http://localhost:8080',
+    'ws://localhost:8080',
+  ],
   // Turnstile's check and the posts' YouTube videos.
   'frame-src': ['https://challenges.cloudflare.com', 'https://www.youtube-nocookie.com'],
   'worker-src': ["'self'"],
