@@ -2,10 +2,11 @@
 // healer's are all theirs).
 
 // A DPS's that cost no damage: Second Wind, Curing Waltz, Lux Solaris,
-// Earth's Reply. (Vercure and Physick would take a damage GCD; Improvisation
-// stops them to dance; Star Prism is a damage spell of their burst, kept as
-// played.)
-export const DPS_HEALS = new Set([7541, 16015, 36997, 36944]);
+// Earth's Reply, and Star Prism's heal (a damage spell of their burst: `BURST_HEALS`). (Vercure and Physick would
+// take a damage GCD; Improvisation stops them to dance.)
+export const DPS_HEALS = new Set([7541, 16015, 36997, 36944, 34681]);
+// A heal on a damage GCD a DPS casts in their burst anyway: Star Prism. It costs nothing.
+export const BURST_HEALS = new Set([34681]);
 // Second Wind: a DPS saving themselves where a healer would be too late, not
 // a heal for the healers to count on. Planned last (`self`), never to refill.
 export const SECOND_WIND = 7541;

@@ -12,7 +12,7 @@ import {
   playerActions,
   recastMsOf,
 } from './tools';
-import { SECOND_WIND, roleHeal } from './role-heals';
+import { BURST_HEALS, SECOND_WIND, roleHeal } from './role-heals';
 import { conditionalOn, maxHpHeal } from './self-heals';
 import { TANK_BUFFS } from './tank-buffs';
 
@@ -260,9 +260,9 @@ export function healTools(
 
 function costOf(action: CatalogAction): HealCost {
   if (action.id === SECOND_WIND) return 'self';
-  if (action.gcd) return NEUTRAL_GCDS.has(action.id) ? 'neutral' : FALLBACK_GCDS.has(action.id) ? 'fallback' : 'gcd';
-  // The Faerie Gauge comes from Aetherflow actions.
-  const pool = POOLS[action.id]?.name;
+  if (action.gcd && !BURST_HEALS.has(action.id))
+    return NEUTRAL_GCDS.has(action.id) ? 'neutral' : FALLBACK_GCDS.has(action.id) ? 'fallback' : 'gcd';
+  const pool = POOLS[action.id]?.name; // The Faerie Gauge comes from Aetherflow actions.
   return pool === 'Aetherflow' || pool === 'Faerie Gauge' ? 'resource' : 'free';
 }
 
