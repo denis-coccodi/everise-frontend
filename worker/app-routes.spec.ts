@@ -89,6 +89,15 @@ describe("the Worker's paths", () => {
       expect.arrayContaining(['/', '/about', '/about/', '/login', '/settings', '/profile/*', '/editor', '/editor/*']),
     );
     expect(addresses).not.toContain('/profile');
-    expect(addresses.filter((address) => !listed.includes(address))).toEqual([]);
+    // "/x/*" covers "/x/" too.
+    const covered = (address: string) =>
+      listed.includes(address) || (address.endsWith('/') && listed.includes(`${address}*`));
+    expect(addresses.filter((address) => !covered(address))).toEqual([]);
+  });
+
+  it('list no path another covers, which Wrangler refuses to deploy', () => {
+    const listed = workerFirst();
+
+    expect(listed.filter((path) => path.endsWith('/') && listed.includes(`${path}*`))).toEqual([]);
   });
 });
