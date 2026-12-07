@@ -72,6 +72,26 @@ describe('recastsShort', () => {
     expect(recastsShort([...spent, at(2874, 15)], byIdOf(mine), mine)).toHaveLength(1);
   });
 
+  it("doesn't judge Heartbreak Shot while Mage's Ballad is sung, and counts its charges back when the song ends", () => {
+    const ballad = action(114, "Mage's Ballad", 120, {
+      jobs: ['BRD'],
+      description: 'Repertoire Effect: Reduces the recast time of Heartbreak Shot and Rain of Death by 7.5s',
+    });
+    const paeon = action(116, "Army's Paeon", 120, { jobs: ['BRD'] });
+    const heartbreak = action(36975, 'Heartbreak Shot', 15, { jobs: ['BRD'], charges: 3, cooldownGroup: 10 });
+    const rain = action(117, 'Rain of Death', 15, { jobs: ['BRD'], charges: 3, cooldownGroup: 10 });
+    const mine = [ballad, paeon, heartbreak, rain];
+    const shots = (from: number, n: number) => Array.from({ length: n }, (_, i) => at(36975, from + i));
+    // Six in 6s during the song; after Army's Paeon at 20s, three more at once.
+    const sung = [at(114, 0), ...shots(1, 6), at(116, 20), ...shots(21, 3)];
+    expect(recastsShort(sung, byIdOf(mine), mine)).toEqual([]);
+    // With no song, the fourth in a row has no charge.
+    expect(recastsShort(shots(1, 4), byIdOf(mine), mine).map((l) => l.cast.at)).toEqual([4_000]);
+    // Past its 45s, the song brings nothing back.
+    const late = [at(114, 0), ...shots(46, 4)];
+    expect(recastsShort(late, byIdOf(mine), mine).map((l) => l.cast.at)).toEqual([49_000]);
+  });
+
   it('leaves out GCDs with no cooldown of their own', () => {
     const broil = action(25865, 'Broil IV', 2.5, { gcd: true });
     expect(recastsShort([at(25865, 0), at(25865, 2.4)], byIdOf([broil]), [broil])).toEqual([]);
@@ -119,6 +139,23 @@ describe('enablersMissing', () => {
     expect(enablersMissing(casts, mine, byIdOf(mine)).map((l) => l.cast.at)).toEqual([112_000, 117_000]);
     // Unknown at the pull (the log may start in fire): no flag.
     expect(enablersMissing([at(3577, 1)], mine, byIdOf(mine))).toEqual([]);
+  });
+
+  it("keeps a reaper's Soulsow from the pull until Harvest Moon spends it, with no timer", () => {
+    const soulsow = action(24387, 'Soulsow', 2.5, {
+      jobs: ['RPR'],
+      gcd: true,
+      description: 'Grants Soulsow to self, changing the action to Harvest Moon.',
+    });
+    const moon = action(24388, 'Harvest Moon', 2.5, {
+      jobs: ['RPR'],
+      gcd: true,
+      description: 'Can only be executed while under the effect of Soulsow.',
+    });
+    const rpr = [soulsow, moon];
+    // Sown before the pull: the first Harvest Moon passes; a second needs another Soulsow, however long ago.
+    const casts = [at(24388, 30), at(24388, 40), at(24387, 100), at(24388, 400)];
+    expect(enablersMissing(casts, rpr, byIdOf(rpr)).map((l) => l.cast.at)).toEqual([40_000]);
   });
 
   it('blooms the Blood Lily once at the pull, then after 3 lilies spent', () => {
