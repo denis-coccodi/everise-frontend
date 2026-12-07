@@ -5802,6 +5802,7 @@ export interface components {
       commit: string | null;
       pending: number;
       kept: number[];
+      limited: boolean;
     };
     SitemapResponse: {
       articles: {
