@@ -78,6 +78,9 @@ export class HomeComponent {
   });
   protected readonly viewHeading = computed(() => VIEW_HEADINGS[this.view()]);
   protected readonly isLoggedIn = this.authStore.loggedIn;
+  // Whether the session check has answered: until then a member counts as
+  // signed out, and guest-only parts would flash.
+  protected readonly userChecked = this.authStore.getUserLoaded;
   $tags = this.tagsStore.tags;
 
   // Read out by screen readers when a post arrives live.
