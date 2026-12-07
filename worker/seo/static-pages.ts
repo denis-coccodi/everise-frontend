@@ -1,3 +1,4 @@
+import { HOME_ABOUT } from '../../libs/home/feature-home/src/home-about/home-about-text';
 import { CREST, PageMeta, SITE_NAME, text } from './page-meta';
 
 // The free company's Discord server and Lodestone page, as the site links
@@ -37,25 +38,28 @@ export function staticPage(path: string, siteUrl: string, options: { planner?: b
         description: HOME_DESCRIPTION,
         path: '/',
         jsonLd: siteData(siteUrl),
-        body: shell(
-          'Everise',
-          HOME_DESCRIPTION,
-          [
-            ['/party-finder', 'Party Finder: live listings on every data centre'],
-            ['/venues', 'Venues: player-run taverns and clubs opening this week'],
-            ['/events', 'Events: the community calendar for this week'],
-            ...(options.planner
-              ? ([['/planner', 'Fight planner: heals and mitigations from your FFLogs report']] as [string, string][])
-              : []),
-            ['/market-history', 'Market History: the best price on every world of your region'],
-            ['/roulette', 'Duty Roulette: let three reels pick your next run'],
-            ['/waking-sands', 'The Waking Sands: talk with members and the Scions'],
-          ],
-          [
-            [DISCORD, 'Join us on Discord'],
-            [LODESTONE, 'Everise on the Lodestone'],
-          ],
-        ),
+        body:
+          shell(
+            'Everise',
+            HOME_DESCRIPTION,
+            [
+              ['/party-finder', 'Party Finder: live listings on every data centre'],
+              ['/venues', 'Venues: player-run taverns and clubs opening this week'],
+              ['/events', 'Events: the community calendar for this week'],
+              ...(options.planner
+                ? ([['/planner', 'Fight planner: heals and mitigations from your FFLogs report']] as [string, string][])
+                : []),
+              ['/market-history', 'Market History: the best price on every world of your region'],
+              ['/roulette', 'Duty Roulette: let three reels pick your next run'],
+              ['/waking-sands', 'The Waking Sands: talk with members and the Scions'],
+            ],
+            [
+              [DISCORD, 'Join us on Discord'],
+              [LODESTONE, 'Everise on the Lodestone'],
+            ],
+          ) +
+          '<h2>About Everise</h2>' +
+          HOME_ABOUT.map((paragraph) => `<p>${text(paragraph)}</p>`).join(''),
       };
     case '/roulette':
       return {

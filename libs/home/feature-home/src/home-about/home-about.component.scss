@@ -1,0 +1,17 @@
+// Uses the theme's role tokens only.
+
+// Under the feeds, across the page; a readable line length.
+.about {
+  max-width: 48rem;
+  margin: 2rem 0 1rem;
+  color: var(--color-contrast-muted);
+}
+
+h2 {
+  font-size: 1.25rem;
+  color: var(--color-contrast);
+}
+
+p {
+  margin-bottom: 0.75rem;
+}

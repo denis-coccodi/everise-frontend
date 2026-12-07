@@ -118,5 +118,10 @@
         }
       </div>
     </div>
+
+    <!-- Guests: who the free company is and what the site offers (search engines read the same words). -->
+    @if (userChecked() && !isLoggedIn()) {
+      <cdt-home-about />
+    }
   </div>
 </div>

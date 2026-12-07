@@ -73,5 +73,6 @@ Pages are cached for 5 minutes. A merge to `main` rebuilds them within a minute 
 ## Search engines
 
 - **Metadata:** the Worker gives the pages people search for their own title, description, canonical address, link-preview card and schema.org data: home, the Party Finder and each data centre's page, the roulette, The Waking Sands, and posts.
+- **Home page words:** the home page's crawler text includes the guests' About Everise paragraphs, from the same file the app shows, so search engines see what visitors see.
 - **Crawling:** `robots.txt` and `sitemap.xml` list what to crawl. The sitemap comes from the backend's `GET /api/sitemap`.
 - **Excluded:** event pages are kept out of search engines; Partake is their home.

@@ -6,7 +6,7 @@ description: The Weekly and Hunts tabs, the feeds, posting, and sharing to Disco
 
 # Home and feeds
 
-The home page welcomes you with the free company's crest, and links to its Discord and its Lodestone page. Below are four tabs: **Weekly**, **Hunts**, **Global Feed** and, for members, **Your Feed**.
+The home page welcomes you with the free company's crest, and links to its Discord and its Lodestone page. Below are four tabs: **Weekly**, **Hunts**, **Global Feed** and, for members, **Your Feed**. Guests also see **About Everise** under them: who the free company is and what the site offers.
 
 ![The home page's Weekly tab](/docs/frontend/screenshots/guide/weekly.png)
 
