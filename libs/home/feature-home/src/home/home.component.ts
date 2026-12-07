@@ -13,6 +13,7 @@ import {
   TabsComponent,
 } from '@everise/ui/components';
 import { DiscordWidgetComponent } from '../discord-widget/discord-widget.component';
+import { HomeAboutComponent } from '../home-about/home-about.component';
 import { TagsListComponent } from '../tags-list/tags-list.component';
 import { ArticleListComponent } from '@everise/articles/articles-list';
 import { HuntsComponent, WeeklyComponent } from '@everise/relays/feature-relays';
@@ -45,6 +46,7 @@ const VIEW_HEADINGS: Record<HomeView, string> = {
     RouterLink,
     CommunityLinksComponent,
     DiscordWidgetComponent,
+    HomeAboutComponent,
     TabsComponent,
     TabComponent,
     TagsListComponent,

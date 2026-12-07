@@ -151,6 +151,15 @@ describe('static and post pages', () => {
     expect(staticPage('/settings', SITE)).toBeUndefined();
   });
 
+  it('the home page has enough words not to look thin to search engines', () => {
+    const words = staticPage('/', SITE)!
+      .body!.replace(/<[^>]+>/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean);
+
+    expect(words.length).toBeGreaterThan(250);
+  });
+
   it("a shared Party Finder listing's post previews with the picture of its card", () => {
     const page = articlePage(
       {
