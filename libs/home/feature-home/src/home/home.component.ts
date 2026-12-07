@@ -13,7 +13,6 @@ import {
   TabsComponent,
 } from '@everise/ui/components';
 import { DiscordWidgetComponent } from '../discord-widget/discord-widget.component';
-import { HomeAboutComponent } from '../home-about/home-about.component';
 import { TagsListComponent } from '../tags-list/tags-list.component';
 import { ArticleListComponent } from '@everise/articles/articles-list';
 import { HuntsComponent, WeeklyComponent } from '@everise/relays/feature-relays';
@@ -46,7 +45,6 @@ const VIEW_HEADINGS: Record<HomeView, string> = {
     RouterLink,
     CommunityLinksComponent,
     DiscordWidgetComponent,
-    HomeAboutComponent,
     TabsComponent,
     TabComponent,
     TagsListComponent,
@@ -79,7 +77,7 @@ export class HomeComponent {
   protected readonly viewHeading = computed(() => VIEW_HEADINGS[this.view()]);
   protected readonly isLoggedIn = this.authStore.loggedIn;
   // Whether the session check has answered: until then a member counts as
-  // signed out, and guest-only parts would flash.
+  // signed out, and the guests' banner would flash.
   protected readonly userChecked = this.authStore.getUserLoaded;
   $tags = this.tagsStore.tags;
 

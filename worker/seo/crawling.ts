@@ -20,6 +20,7 @@ const FIXED_PAGES = [
   '/market-history',
   '/roulette',
   '/waking-sands',
+  '/about',
   '/privacy',
 ];
 

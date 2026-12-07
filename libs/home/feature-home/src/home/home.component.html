@@ -4,11 +4,12 @@
       <img class="crest" src="assets/images/everise-crest.png" alt="" width="64" height="64" />everise
     </h1>
     <p>A laid-back, friendly free company. Everyone is welcome.</p>
-    @if (!isLoggedIn()) {
+    @if (userChecked() && !isLoggedIn()) {
       <!-- Guests: anyone can join, and what an account is for. -->
       <p class="join">
         <strong>Anyone can <a routerLink="/register">sign up</a>, in the free company or not.</strong> With an account
         you can post, follow other members, and chat with the Scions in the Waking Sands.
+        <a routerLink="/about">What's on the site?</a>
       </p>
     }
     <cdt-community-links look="buttons" />
@@ -118,10 +119,5 @@
         }
       </div>
     </div>
-
-    <!-- Guests: who the free company is and what the site offers (search engines read the same words). -->
-    @if (userChecked() && !isLoggedIn()) {
-      <cdt-home-about />
-    }
   </div>
 </div>

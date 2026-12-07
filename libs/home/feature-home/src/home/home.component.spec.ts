@@ -66,19 +66,16 @@ describe('HomeComponent Discord box', () => {
     expect(page.querySelector('cdt-banner .free')).toBeNull();
   });
 
-  it('tells guests about Everise', async () => {
+  it('points guests to what the site offers', async () => {
     const { page } = await render(false);
 
-    expect(page.querySelector('cdt-home-about h2')?.textContent).toContain('About Everise');
+    expect(page.querySelector('cdt-banner .join a[href="/about"]')?.textContent).toContain("What's on the site?");
   });
 
-  it("doesn't flash About at members while the session check runs", async () => {
-    const checking = await render(false, false);
-    expect(checking.page.querySelector('cdt-home-about')).toBeNull();
-    checking.authStore.loggedIn.set(true);
-    checking.authStore.getUserLoaded.set(true);
-    await checking.fixture.whenStable();
-    expect(checking.page.querySelector('cdt-home-about')).toBeNull();
+  it("doesn't flash the guests' banner at members while the session check runs", async () => {
+    const { page } = await render(false, false);
+
+    expect(page.querySelector('cdt-banner .join')).toBeNull();
   });
 });
 

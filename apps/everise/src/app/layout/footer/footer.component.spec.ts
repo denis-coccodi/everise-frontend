@@ -28,12 +28,13 @@ describe('FooterComponent', () => {
     expect(link?.getAttribute('href')).toBe('/privacy');
   });
 
-  it('links to the site guide and the developer docs, which the Worker serves', () => {
+  it('links to About, the site guide and the developer docs, which the Worker serves', () => {
     const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav.help a')].map((a) => [
       a.textContent?.trim(),
       a.getAttribute('href'),
     ]);
     expect(links).toEqual([
+      ['About Everise', '/about'],
       ['Site guide', '/guide/'],
       ['Developer docs', '/docs/frontend/'],
       ['Privacy policy', '/privacy'],
