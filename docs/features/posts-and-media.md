@@ -17,7 +17,7 @@ Backend: [Posts, comments and media](/docs/backend/features/posts-and-media.html
 
 ## The About page (`/about`)
 
-Who the free company is, with its Discord and Lodestone links, then a card per part of the site (Party Finder, the home page's tabs, Events, Venues, the roulette, Market History, The Waking Sands), each opening it, the members-only ones tagged **Members**. Guests also get a sign-up link. Linked from the footer's Help column. Its words are in `about/about-content.ts` (in `home/feature-home`), shared with the text the Worker gives crawlers for `/about` (`worker/seo/static-pages.ts`), so both always say the same.
+Who the free company is, with its Discord and Lodestone links, then a card per part of the site (Party Finder, the home page's tabs, Events, Venues, the roulette, Market History, The Waking Sands), each opening it, the members-only ones tagged **Members**. Where the fight planner is switched on (`features.planner`, passed to the page as route data), its card comes first, across the grid, with the deaths section's blame; the Worker's crawler text for `/about` follows the same switch. Guests also get a sign-up link. Linked from the footer's Help column. Its words are in `about/about-content.ts` (in `home/feature-home`), shared with the text the Worker gives crawlers for `/about` (`worker/seo/static-pages.ts`), so both always say the same.
 
 ## Lists and posts
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '@everise/auth/data-access';
 import {
@@ -27,5 +27,7 @@ export class AboutComponent {
   protected readonly userChecked = this.authStore.getUserLoaded;
   protected readonly intro = ABOUT_INTRO;
   protected readonly open = ABOUT_OPEN;
-  protected readonly parts = ABOUT_PARTS;
+  // Whether the fight planner is switched on: route data (app.routes.ts).
+  readonly planner = input(false);
+  protected readonly parts = computed(() => ABOUT_PARTS.filter((part) => !part.feature || this.planner()));
 }

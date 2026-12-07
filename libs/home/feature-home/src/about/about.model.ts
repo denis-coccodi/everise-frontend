@@ -6,7 +6,10 @@ export interface AboutPart {
   view?: 'hunts' | 'global';
   // Icon names of the ui library's cdt-icon (IconName), spelled out here so
   // the Worker can read this file without the app's libraries.
-  icon: 'party' | 'refresh' | 'bell' | 'compose' | 'calendar' | 'venue' | 'shuffle' | 'chart' | 'chat';
+  icon: 'shield' | 'party' | 'refresh' | 'bell' | 'compose' | 'calendar' | 'venue' | 'shuffle' | 'chart' | 'chat';
   text: string;
   membersOnly?: boolean;
+  // Shown only where that feature is switched on (FEATURES, the
+  // trunk-based skill), as a card across the grid, first.
+  feature?: 'planner';
 }

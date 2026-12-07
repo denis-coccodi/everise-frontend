@@ -160,6 +160,8 @@ describe('static and post pages', () => {
     expect(about.body).toContain('(members)');
     expect(staticPage('/', SITE)!.body).toContain('<a href="/about">');
     expect(sitemapXml(SITE, undefined)).toContain('<loc>https://everise.dev/about</loc>');
+    expect(about.body).not.toContain('/planner');
+    expect(staticPage('/about', SITE, { planner: true })!.body).toContain('<a href="/planner">Fight planner</a>');
   });
 
   it("a shared Party Finder listing's post previews with the picture of its card", () => {

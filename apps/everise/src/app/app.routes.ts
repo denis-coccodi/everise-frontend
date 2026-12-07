@@ -15,6 +15,8 @@ export const APP_ROUTES: Routes = [
   { path: 'home', redirectTo: '' },
   {
     path: 'about',
+    // The fight planner's card shows only where it's switched on.
+    data: { planner: environment.features.planner },
     loadChildren: () => import('@everise/home/feature-home').then((m) => m.ABOUT_ROUTES),
   },
   {

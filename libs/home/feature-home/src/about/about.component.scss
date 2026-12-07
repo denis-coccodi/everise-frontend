@@ -62,6 +62,11 @@ cdt-banner cdt-community-links {
   }
 }
 
+// A switched-on new feature: first, across the grid.
+.featured {
+  grid-column: 1 / -1;
+}
+
 h3 {
   display: flex;
   align-items: center;
