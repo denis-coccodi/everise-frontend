@@ -16,8 +16,8 @@
       }
     </p>
     <ul class="parts">
-      @for (part of parts; track part.title) {
-        <li>
+      @for (part of parts(); track part.title) {
+        <li [class.featured]="!!part.feature">
           <cdt-card [stretch]="true">
             <h3>
               <cdt-icon [name]="part.icon" />

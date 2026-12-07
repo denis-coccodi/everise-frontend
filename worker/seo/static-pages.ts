@@ -28,7 +28,8 @@ function siteData(siteUrl: string): object[] {
 
 // The pages whose words don't come from data, by path. /party-finder and
 // its data centres are in party-finder-page.ts, posts in article-page.ts.
-// `planner`: the fight planner is switched on, and the home page links it.
+// `planner`: the fight planner is switched on, and the home and About pages
+// link it.
 export function staticPage(path: string, siteUrl: string, options: { planner?: boolean } = {}): PageMeta | undefined {
   switch (path) {
     case '/':
@@ -77,10 +78,12 @@ export function staticPage(path: string, siteUrl: string, options: { planner?: b
             ],
           ) +
           `<h2>What's on the site</h2><p>${text(ABOUT_OPEN)}</p>` +
-          ABOUT_PARTS.map(
-            (part) =>
-              `<h3><a href="${part.path}${part.view ? '?view=' + part.view : ''}">${text(part.title)}</a></h3><p>${text(part.text)}${part.membersOnly ? ' (members)' : ''}</p>`,
-          ).join(''),
+          ABOUT_PARTS.filter((part) => !part.feature || options.planner)
+            .map(
+              (part) =>
+                `<h3><a href="${part.path}${part.view ? '?view=' + part.view : ''}">${text(part.title)}</a></h3><p>${text(part.text)}${part.membersOnly ? ' (members)' : ''}</p>`,
+            )
+            .join(''),
       };
     case '/roulette':
       return {

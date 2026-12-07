@@ -167,7 +167,9 @@ async function pageMeta(request: Request, env: Env, pathname: string): Promise<P
   }
   const path = pathname.replace(/(.)\/$/, '$1');
   const home = path === '/' || path === '/home';
-  return staticPage(path, env.SITE_URL, { planner: home && (await plannerOn(request, env)) });
+  return staticPage(path, env.SITE_URL, {
+    planner: (home || path === '/about') && (await plannerOn(request, env)),
+  });
 }
 
 // Whether the fight planner is switched on: the backend only has its API
