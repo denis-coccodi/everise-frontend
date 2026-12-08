@@ -1,0 +1,95 @@
+# Keeps the planner's fight strategies up to date with wtfdig (scripts/wtfdig-import.mjs): every day, and by hand
+# from Actions → Update fight strategies from wtfdig → Run workflow. When wtfdig's data changed, it uploads the new
+# pictures to both R2 buckets (staging's and production's, under wtfdig/) and opens or updates a pull request with
+# the data, on the bot's own feature/wtfdig-update branch. The pictures go up first, so the data on main never names
+# a missing one. A run where only wtfdig's commit moved changes nothing.
+name: Update fight strategies from wtfdig
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Download and upload every picture again (to rebuild the buckets)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  # To start the tests on the bot's branch: pull requests opened by a workflow don't start other workflows.
+  actions: write
+
+concurrency:
+  group: wtfdig
+  cancel-in-progress: false
+
+env:
+  BRANCH: feature/wtfdig-update
+  DATA: apps/everise/src/assets/wtfdig
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Read wtfdig
+        run: node scripts/wtfdig-import.mjs ${{ inputs.all && '--all' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Check what changed
+        id: changes
+        run: |
+          echo "pictures=$(node -p "require('./tmp/wtfdig-pictures/upload.json').length")" >> "$GITHUB_OUTPUT"
+          # index.json's encounters only change by hand: on its own, a new commit id isn't an update.
+          if git diff --quiet -- "$DATA" ":(exclude)$DATA/index.json" && [ -z "$(git ls-files --others --exclude-standard -- "$DATA")" ]; then
+            echo "data=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "data=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload the new pictures
+        if: steps.changes.outputs.pictures != '0'
+        run: |
+          for bucket in everise-images-staging everise-images; do
+            npx wrangler r2 bulk put "$bucket" --remote --filename tmp/wtfdig-pictures/upload.json --content-type image/webp
+          done
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Open or update the pull request
+        if: steps.changes.outputs.data == 'true'
+        run: |
+          commit=$(node -p "require('./$DATA/index.json').commit.slice(0, 7)")
+          {
+            cat tmp/wtfdig-report.md
+            echo
+            echo "The new pictures are already in both R2 buckets. Made by the [wtfdig workflow]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID): check the deaths section on staging after merging."
+          } > "$RUNNER_TEMP/body.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898732+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add -- "$DATA"
+          git commit -m "feat(planner): update the fight strategies from wtfdig $commit"
+          git push --force origin "$BRANCH"
+          title="feat(planner): update the fight strategies from wtfdig $commit"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          gh workflow run ci-cd.yaml --ref "$BRANCH" -f deploy=false
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f tmp/wtfdig-report.md ]; then cat tmp/wtfdig-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "${{ steps.changes.outputs.data }}" = false ]; then
+            printf "\nNothing to update: the planner already has wtfdig's current data.\n" >> "$GITHUB_STEP_SUMMARY"
+          fi
