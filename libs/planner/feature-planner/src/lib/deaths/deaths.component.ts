@@ -3,25 +3,22 @@ import { API_URL } from '@everise/core/http-client';
 import { FieldComponent, InputComponent } from '@everise/ui/components';
 import {
   DeathGuide,
-  KNOCKBACKS,
   PlannerStore,
   StrategiesStore,
   deathGuide,
-  strategyPartners,
   PlayedDeath,
   DeathMap,
   Spot,
   Spots,
-  autoSpots,
-  clockSpots,
-  clockVotes,
   deadAt,
-  playedDeaths,
   pullClock,
   deathMap,
   guideOf,
   placingText,
+  pullDeaths,
+  pullSpots,
 } from '@everise/planner/data-access';
+import { BlameTotalsComponent } from '../blame-totals/blame-totals.component';
 import { DeathSnapshotComponent } from '../death-snapshot/death-snapshot.component';
 import { readFold, saveFold } from '../fold-state';
 import { SpotsComponent } from '../spots/spots.component';
@@ -38,7 +35,7 @@ import { readSpots, saveSpots } from './spots-state';
   selector: 'cdt-planner-deaths',
   templateUrl: './deaths.component.html',
   styleUrls: ['../fold.scss', './deaths.component.scss'],
-  imports: [DeathSnapshotComponent, FieldComponent, InputComponent, SpotsComponent],
+  imports: [BlameTotalsComponent, DeathSnapshotComponent, FieldComponent, InputComponent, SpotsComponent],
   providers: [StrategiesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -51,16 +48,14 @@ export class DeathsComponent {
   // Each player's spot: the log's, with the player's changes (kept by report).
   private readonly edits = signal<Spots>({});
   private readonly loaded = effect(() => this.edits.set(readSpots(this.store.code())));
+  private readonly fight = computed(() => (this.strategies.fight.hasValue() ? this.strategies.fight.value() : null));
   // The log's spots, by the strategy's clock spots where it has them.
-  private readonly logSpots = computed<Spots>(() => {
-    if (!this.store.pull.hasValue()) return {};
-    const pull = this.store.pull.value();
-    const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
-    const strategy = this.strategies.strategy();
-    const clock = fight && strategy ? clockSpots(fight, strategy) : null;
-    return autoSpots(pull, clock ? clockVotes(pull, clock) : undefined);
-  });
+  private readonly logSpots = computed<Spots>(() =>
+    this.store.pull.hasValue() ? pullSpots(this.store.pull.value(), this.fight(), this.strategies.strategy(), {}) : {},
+  );
   protected readonly spots = computed<Spots>(() => ({ ...this.logSpots(), ...this.edits() }));
+  // The user's spot changes, for the totals over the fight's pulls too.
+  protected readonly spotEdits = this.edits.asReadonly();
   protected readonly edited = computed(() => Object.keys(this.edits()).length > 0);
   protected readonly party = computed(() =>
     (this.store.pull.hasValue() ? this.store.pull.value().players : []).map((p) => ({
@@ -70,22 +65,11 @@ export class DeathsComponent {
     })),
   );
 
+  // Who was out of position at each death counts in its blame (pullDeaths).
   protected readonly deaths = computed<PlayedDeath[]>(() => {
     const { pull, catalog } = this.store;
     if (!pull.hasValue() || !catalog.hasValue()) return [];
-    const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
-    const strategy = this.strategies.strategy();
-    const partnersOf =
-      fight && strategy
-        ? (attack: string, spot: Spot, use?: number) => strategyPartners(fight, strategy, attack, spot, use)
-        : undefined;
-    const knockbacks = (fight && KNOCKBACKS[fight.key]) || [];
-    // Who was out of position at each death counts in its blame.
-    const spots = this.spots();
-    const timeline = pull.value();
-    const guide = (d: PlayedDeath) => (fight && strategy ? guideOf(fight, strategy, d, spots, timeline) : null);
-    const placingOf = (d: PlayedDeath) => deathMap(timeline, d, guide(d), fight, strategy, spots);
-    return playedDeaths(pull.value(), catalog.value(), spots, partnersOf, knockbacks, placingOf);
+    return pullDeaths(pull.value(), catalog.value(), this.fight(), this.strategies.strategy(), this.spots());
   });
   // Each player as the section names them: "Jeros Triskel (PCT, R1)", their
   // name, job and spot.

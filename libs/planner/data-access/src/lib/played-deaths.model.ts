@@ -149,3 +149,14 @@ export interface LowHpDeath {
   // A tank buster on a tank, with the mitigations up on it.
   tankBuster: { up: string[] } | null;
 }
+
+// How often a player was blamed over a fight's pulls (`blameTotals`): in how many pulls they were, how many blames,
+// and blames per pull.
+export interface BlameRow {
+  player: number;
+  name: string;
+  jobs: string[];
+  pulls: number;
+  blames: number;
+  perPull: number;
+}
