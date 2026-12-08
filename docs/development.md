@@ -46,19 +46,19 @@ A pre-commit hook runs `nx format:check --affected` (Prettier), and a commit-msg
 
 ## Claude agents
 
-The repository carries its own Claude Code agents in `.claude/agents/`:
+The Claude Code agents, and what else this repository shares with `everise-backend`, come from the `everise` plugin, in its own repository, [everise-agents](https://github.com/denis-coccodi/everise-agents), switched on in `.claude/settings.json`. The repository keeps its own rules in `CLAUDE.md` and `.claude/skills/`, which the agents read from its files when they work here.
 
-| Agent           | Does                                                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `frontend-dev`  | Makes one change (code, tests, affected docs) and opens its PR.                                                           |
-| `docs-writer`   | Docs-only changes to `docs/` and the site guide (`docs/_guide`).                                                          |
-| `reviewer`      | Reviews a PR before it merges. Read-only.                                                                                 |
-| `ci-doctor`     | Finds out why an Actions run failed. Read-only.                                                                           |
-| `planner-bench` | Benchmarks a fight planner change on 88 kills' logs and reports what it does to the plans, deaths added first. Read-only. |
+| Agent                   | Does                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `everise:frontend-dev`  | Makes one frontend change (code, tests, affected docs) and opens its PR.                                                  |
+| `everise:docs-writer`   | Docs-only changes to `docs/` and the site guide (`docs/_guide`).                                                          |
+| `everise:reviewer`      | Reviews a PR before it merges, against the rules of its repository. Read-only.                                            |
+| `everise:ci-doctor`     | Finds out why an Actions run failed. Read-only.                                                                           |
+| `everise:planner-bench` | Benchmarks a fight planner change on 88 kills' logs and reports what it does to the plans, deaths added first. Read-only. |
 
-What it shares with `everise-backend` comes from the `everise` plugin, in its own repository, [everise-agents](https://github.com/denis-coccodi/everise-agents), switched on in `.claude/settings.json`:
+The plugin also has `everise:backend-dev` for the backend, and:
 
-- **`everise:orchestrator`:** plans work across both repositories and hands it to their agents, each in its own worktree; keeps a work board in `.claude/board.md` (ignored by git); merges what the user approved. Edits no code. Start it from the main checkout with `npm run orchestrator`, which runs `claude --agent everise:orchestrator --add-dir ../everise-backend` (it needs `claude` on the `PATH`). The added folder brings the backend's agents and skills along, which a setting can't do; started without it, the orchestrator says so and stops.
+- **`everise:orchestrator`:** plans work across both repositories and hands it to the agents, each in its own worktree; keeps a work board in `.claude/board.md` (ignored by git); merges what the user approved. Edits no code. Start it from the main checkout with `npm run orchestrator`, which runs `claude --agent everise:orchestrator --add-dir ../everise-backend` (it needs `claude` on the `PATH`). The added folder puts the backend's checkout in reach, which a setting can't do; started without it, the orchestrator says so and stops.
 - **`everise:workspace`:** a skill with the rules for working across both repositories: one git worktree per change, who owns a checkout, ports, the order of a change across both.
 - **The guard hook**, before every shell command. It blocks the git commands that trample other sessions' work (`git add -A`, `git stash`, `reset --hard`, force pushes, commits or pushes to `main`), branches not named `feature/`, `bugfix/` or `hotfix/`, production tags not named `prod-YYYY-MM-DD-HHMM`, `gh pr merge` before `test` passed, writes to branch protection, and `prettier --write` on a folder (it rewrites untouched files' line endings). It asks first before a deploy by hand (`npm run deploy`, `wrangler deploy`, the production workflow) or a write to production. A production deploy of the frontend that brings new pages (a route added since the last `prod-*` tag, or a feature switched on in `environment.prod.ts`) is stopped once, naming them, so each is made crawlable from the Worker first (`run_worker_first`, its words in `worker/seo`, the sitemap); `# crawlable-checked` at the end of the command says it was.
 - **The session-start hook**, which tells each new session its checkout, branch, uncommitted files and the repository's other worktrees.
