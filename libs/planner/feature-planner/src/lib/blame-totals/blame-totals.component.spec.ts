@@ -1,0 +1,66 @@
+import { TestBed } from '@angular/core/testing';
+import { AuthStore } from '@everise/auth/data-access';
+import { CODE, click, pullTimeline, renderPull } from '../planner-page-testing';
+
+// The report has two pulls of Vamp Fatale (2, a wipe, and 3, the kill, open) and an Extreme kill of another fight.
+describe('BlameTotalsComponent', () => {
+  beforeEach(() => {
+    localStorage.removeItem(`planner.spots.${CODE}`);
+    localStorage.removeItem('planner.strategy.m9s');
+  });
+
+  const button = (page: HTMLElement) =>
+    [...page.querySelectorAll<HTMLButtonElement>('cdt-planner-blame-totals button')].find((b) =>
+      b.textContent?.includes('Count blames'),
+    );
+
+  it("reads the fight's other pulls on a button, then lists each player's blames, in all and per pull", async () => {
+    const rendered = await renderPull();
+    const { page, http } = rendered;
+    const start = button(page);
+    expect(start?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Count blames over all 2 pulls of Vamp Fatale');
+
+    click(rendered, start as HTMLButtonElement);
+    // The open pull is already read: only the wipe is asked for.
+    expect(page.querySelector('cdt-planner-blame-totals [role=status]')?.textContent).toContain('Reading pull');
+    http.expectOne(`/planner/reports/${CODE}/pulls/2`).flush({ ...pullTimeline(), pullId: 2, deaths: [] });
+    await rendered.settle();
+
+    const table = page.querySelector('cdt-planner-blame-totals table');
+    expect(table?.querySelector('caption')?.textContent?.trim()).toBe('Blamed over all 2 pulls of Vamp Fatale');
+    const rows = [...(table?.querySelectorAll('tbody tr') ?? [])].map((r) =>
+      [...r.querySelectorAll('th, td')].map((c) => c.textContent?.trim()),
+    );
+    // Both were in both pulls, the wipe without deaths: per pull is half of each one's blames.
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row[1]).toBe('2');
+      expect(row[3]).toBe((Number(row[2]) / 2).toFixed(2));
+    }
+    expect(page.querySelector('cdt-planner-blame-totals .note')?.textContent).toContain('Per pull');
+  });
+
+  it("leaves out a pull that couldn't be read, and says so", async () => {
+    const rendered = await renderPull();
+    click(rendered, button(rendered.page) as HTMLButtonElement);
+    rendered.http
+      .expectOne(`/planner/reports/${CODE}/pulls/2`)
+      .flush({ errors: { body: ['gone'] } }, { status: 404, statusText: 'Not Found' });
+    await rendered.settle();
+
+    const rows = rendered.page.querySelectorAll('cdt-planner-blame-totals tbody tr');
+    expect(rows[0].querySelectorAll('td')[0].textContent?.trim()).toBe('1');
+    expect(rendered.page.querySelector('cdt-planner-blame-totals .note')?.textContent).toContain(
+      "1 pull couldn't be read and is left out.",
+    );
+  });
+
+  it('tells a guest that members can count them', async () => {
+    const rendered = await renderPull();
+    TestBed.inject(AuthStore).signedOut();
+    await rendered.settle();
+
+    expect(button(rendered.page)).toBeUndefined();
+    expect(rendered.page.querySelector('cdt-planner-blame-totals .note')?.textContent).toContain('Signed in');
+  });
+});

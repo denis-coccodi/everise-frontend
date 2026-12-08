@@ -1,0 +1,50 @@
+@if (encounter(); as fight) {
+  @if (fight.pulls.length > 1) {
+    <div class="totals">
+      @if (rows(); as rows) {
+        <div class="scroller" tabindex="0" role="region" aria-label="Blames over the fight's pulls">
+          <table>
+            <caption>
+              {{
+                caption()
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Player</th>
+                <th scope="col" class="number">Pulls</th>
+                <th scope="col" class="number">Blamed</th>
+                <th scope="col" class="number">Per pull</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows; track row.player) {
+                <tr>
+                  <th scope="row">{{ name(row) }}</th>
+                  <td class="number">{{ row.pulls }}</td>
+                  <td class="number">{{ row.blames }}</td>
+                  <td class="number">{{ perPull(row) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          Per pull: blames divided by the pulls they were in. Deaths in a wipe already under way don't count.
+          {{ skippedText() }}
+        </p>
+      } @else if (progress(); as p) {
+        <p class="note" role="status">Reading pull {{ p.done + 1 }} of {{ p.total }}…</p>
+      } @else if (member()) {
+        <button type="button" cdtButton="outline-primary" size="sm" (click)="count()">
+          Count blames over all {{ fight.pulls.length }} pulls of {{ fight.name }}
+        </button>
+      } @else {
+        <p class="note">
+          Signed in, you can count blames over all of this fight's pulls: each one is read from FFLogs, more than a
+          guest's hour allows.
+        </p>
+      }
+    </div>
+  }
+}
