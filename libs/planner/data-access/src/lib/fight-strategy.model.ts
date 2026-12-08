@@ -1,5 +1,5 @@
 // A fight's strategies from wtfdig (https://wtfdig.info, MIT), as
-// scripts/wtfdig-import.mjs writes them to assets/wtfdig: wtfdig's own
+// the backend serves them (GET /api/planner/strategies/:fight): wtfdig's own
 // shapes, kept as it has them (a text or picture can be one, or one per
 // variant of the strategy).
 
@@ -56,11 +56,12 @@ export interface WtfdigFight {
   encounter?: number;
 }
 
-// assets/wtfdig/index.json: the fight for each FFLogs encounter, and the
-// wtfdig commit the data was read at.
+// GET /api/planner/strategies: the fight for each FFLogs encounter, the
+// wtfdig commit the data was read at, and wtfdig's licence.
 export interface WtfdigIndex {
   source: string;
   commit: string;
+  license: string;
   encounters: Record<string, string>;
 }
 

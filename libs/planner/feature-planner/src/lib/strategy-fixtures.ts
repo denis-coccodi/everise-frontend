@@ -31,5 +31,10 @@ export function wtfdigFight(): WtfdigFight {
 
 // wtfdig's index: the fixture's fight (Vamp Fatale, encounter 101) covered, or nothing.
 export function wtfdigIndex(covered: boolean): WtfdigIndex {
-  return { source: 'https://github.com/mczub/wtfdig', commit: 'aa79375', encounters: covered ? { 101: 'm9s' } : {} };
+  return {
+    source: 'https://github.com/mczub/wtfdig',
+    commit: 'aa79375',
+    license: 'MIT License',
+    encounters: covered ? { 101: 'm9s' } : {},
+  };
 }

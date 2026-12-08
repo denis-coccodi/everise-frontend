@@ -165,8 +165,8 @@ export async function renderPlanner(url = '/planner', { signedIn = true } = {}) 
   const settle = async () => {
     for (let step = 0; step < 3; step++) {
       TestBed.tick();
-      for (const index of http.match('assets/wtfdig/index.json'))
-        index.flush({ source: '', commit: '', encounters: {} });
+      for (const index of http.match('/planner/strategies'))
+        index.flush({ source: '', commit: '', license: '', encounters: {} });
       await new Promise((resolve) => setTimeout(resolve));
     }
     await fixture.whenStable();
@@ -191,8 +191,8 @@ export async function renderPull(timeline = pullTimeline(), catalog = actionCata
   // wtfdig's index, then the fight's strategies, each answered as soon as asked.
   for (let step = 0; step < 6; step++) {
     TestBed.tick();
-    for (const index of rendered.http.match('assets/wtfdig/index.json')) index.flush(wtfdigIndex(covered));
-    for (const fight of rendered.http.match('assets/wtfdig/m9s.json')) fight.flush(wtfdigFight());
+    for (const index of rendered.http.match('/planner/strategies')) index.flush(wtfdigIndex(covered));
+    for (const fight of rendered.http.match('/planner/strategies/m9s')) fight.flush(wtfdigFight());
     await new Promise((resolve) => setTimeout(resolve));
   }
   await rendered.settle();

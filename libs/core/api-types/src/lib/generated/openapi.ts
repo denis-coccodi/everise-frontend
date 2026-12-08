@@ -3012,6 +3012,98 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/planner/strategies': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The fights wtfdig has strategies for */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The fights. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['StrategyIndexResponse'];
+          };
+        };
+        /** @description An error; `errors.body` says what went wrong. */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/planner/strategies/{fight}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A fight's strategies (from wtfdig) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          fight: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The strategies. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['StrategyFightResponse'];
+          };
+        };
+        /** @description An error; `errors.body` says what went wrong. */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/profile-images/{id}': {
     parameters: {
       query?: never;
@@ -5832,6 +5924,22 @@ export interface components {
     StagingAccessSync: {
       synced: boolean;
       message: string;
+    };
+    StrategyFightResponse: {
+      key: string;
+      patch: string;
+      title: string;
+      strategies: {
+        [key: string]: unknown;
+      }[];
+    };
+    StrategyIndexResponse: {
+      source: string;
+      commit: string;
+      license: string;
+      encounters: {
+        [key: string]: string;
+      };
     };
     TagsResponse: {
       tags: string[];
