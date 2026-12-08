@@ -93,8 +93,16 @@ read_checks() {
 
   # After the bundle check: by then the new build is being served.
   image "default avatar" "$FE/assets/images/avatar-profile.png"
-  # An address the app has no page for: a real 404, not the app.
-  req 404 'Page not found' "unknown address (404 page)" "$FE/no-such-page"
+  # An address the app has no page for: a real 404, not the app. A new
+  # address each try, as Cloudflare's cache can keep the old answer to one
+  # for a while after a deploy; retried like the bundle check.
+  waited=0
+  while :; do
+    code=$(http -s -o /dev/null -w '%{http_code}' "$FE/no-such-page-$(date +%s)")
+    [ "$code" = 404 ] || [ "$waited" -ge "$wait_max" ] && break
+    sleep 5; waited=$((waited + 5))
+  done
+  req 404 'Page not found' "unknown address (404 page)" "$FE/no-such-page-$(date +%s)"
 
   # Answered by the backend through the service binding, not by the app.
   req 200 '"tags"' "GET /api/tags via the frontend" "$API/tags"
