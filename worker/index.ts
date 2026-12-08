@@ -98,7 +98,7 @@ export default {
       // end in one, are answered above): for good at the one without, its
       // canonical address.
       const url = new URL(request.url);
-      response = Response.redirect(`${url.origin}${pathname.replace(/\/+$/, '')}${url.search}`, 301);
+      response = Response.redirect(`${url.origin}${withoutTrailingSlashes(pathname)}${url.search}`, 301);
     } else if (pathname === SECURITY_TXT_PATH) {
       response = textResponse(securityTxt(env.SITE_URL, Date.now()), 'text/plain');
     } else if (pathname === '/robots.txt') {
@@ -261,6 +261,14 @@ async function apiRead<T>(
   })();
   if (!waitMs) return read;
   return Promise.race([read, new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), waitMs))]);
+}
+
+// The path without the slashes at its end, counted back from the end: a
+// regex for it backtracks on a long run of slashes followed by more path.
+function withoutTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === '/') end--;
+  return path.slice(0, end);
 }
 
 function textResponse(body: string, type: string): Response {
