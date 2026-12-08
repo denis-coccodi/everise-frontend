@@ -5,9 +5,10 @@
 //   node scripts/wtfdig-import.mjs [commit]      (default: wtfdig's latest commit)
 //
 // Writes apps/everise/src/assets/wtfdig/<fight>.json, index.json (FFLogs encounter → fight, and the commit) and
-// LICENSE (wtfdig's, which its data keeps); and the pictures, by the paths wtfdig uses, to tmp/wtfdig-pictures for
-// R2 (about 140 MB: too much for git). wtfdig's author allows the pictures' use with credit, which the planner
-// shows next to them.
+// LICENSE (wtfdig's, which its data keeps), and sums up the run in tmp/wtfdig-report.md. The daily workflow
+// (.github/workflows/wtfdig.yaml) runs it and opens a pull request with the changes. The pictures the data names
+// never come here: the backend's own daily workflow puts them in R2 and serves them. wtfdig's author allows the
+// pictures' use with credit, which the planner shows next to them.
 //
 // wtfdig keeps each fight as TypeScript (src/routes/<patch>/<fight>/data.ts). Its files are only READ, never run:
 // the TypeScript parser turns them into a syntax tree, and only plain data is taken from it (text, numbers,
@@ -19,8 +20,7 @@ import ts from 'typescript';
 
 const REPO = 'mczub/wtfdig';
 const OUT = 'apps/everise/src/assets/wtfdig';
-// The pictures go to R2 (served by the backend), not into git: they're written here (ignored) to upload.
-const PICTURES = 'tmp/wtfdig-pictures';
+const REPORT = 'tmp/wtfdig-report.md';
 
 // wtfdig's fights the planner covers, by their FFLogs encounters (checked by hand against FFLogs' zones: the
 // duty's name on wtfdig, the boss's on FFLogs). A Savage fought in two pulls (M12S: Lindwurm, then Lindwurm II)
@@ -45,6 +45,8 @@ const FIGHTS = {
   '74/m12s': [104, 105], // Lindwurm, Lindwurm II
   '75/ex8': [1084], // The Unmaking: Enuo
 };
+// wtfdig's fights left out on purpose, so they aren't reported as new.
+const NOT_PLANNED = new Set(['71/chaotic']);
 
 // The calls that mark a spot on a picture (in percent of it), as data.
 const SPOT_MARKS = {
@@ -90,7 +92,12 @@ const TABLES = {
 };
 
 async function get(url, as = 'text') {
-  const response = await fetch(url, { headers: { 'User-Agent': 'everise-wtfdig-import' } });
+  const headers = { 'User-Agent': 'everise-wtfdig-import' };
+  // GitHub's API allows 60 requests an hour without a token; the workflow passes its own.
+  if (url.startsWith('https://api.github.com/') && process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+  const response = await fetch(url, { headers });
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
   return as === 'json' ? response.json() : as === 'bytes' ? Buffer.from(await response.arrayBuffer()) : response.text();
 }
@@ -190,6 +197,15 @@ function reader(source, file, skipped) {
   return { constant, exported };
 }
 
+// wtfdig's patch fights (src/routes/<patch>/<fight>/data.ts) not imported yet: each needs its FFLogs encounters
+// added to FIGHTS by hand.
+async function newFights(commit) {
+  const tree = await get(`https://api.github.com/repos/${REPO}/git/trees/${commit}?recursive=1`, 'json');
+  return tree.tree
+    .map((entry) => /^src\/routes\/(\d+\/[^/]+)\/data\.ts$/.exec(entry.path)?.[1])
+    .filter((route) => route && !FIGHTS[route] && !NOT_PLANNED.has(route));
+}
+
 async function main() {
   const commit = process.argv[2] ?? (await get(`https://api.github.com/repos/${REPO}/commits/main`, 'json')).sha;
   mkdirSync(OUT, { recursive: true });
@@ -212,16 +228,24 @@ async function main() {
     console.log(`${route}: ${config.title}, ${strategies.length} strategies`);
   }
 
-  // The pictures, where the data's "./<fight>/<name>" paths point (relative to the fight's patch folder).
-  for (const path of pictures) {
-    const target = join(PICTURES, path.slice(path.indexOf('/') + 1));
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, await get(raw(commit, `static/${path}`), 'bytes'));
-  }
   writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 2) + '\n');
   writeFileSync(join(OUT, 'LICENSE'), await get(raw(commit, 'LICENSE')));
-  console.log(`${Object.keys(FIGHTS).length} fights, ${pictures.size} pictures, wtfdig ${commit.slice(0, 7)}`);
-  if (skipped.length) console.log(`Left out (not plain data):\n  ${skipped.join('\n  ')}`);
+
+  const unplanned = await newFights(commit);
+  const lines = [
+    `Fight strategies from [wtfdig ${commit.slice(0, 7)}](https://github.com/${REPO}/commit/${commit}): ` +
+      `${Object.keys(FIGHTS).length} fights, ${pictures.size} pictures.`,
+  ];
+  if (unplanned.length) {
+    lines.push(
+      '',
+      `New on wtfdig, imported once their FFLogs encounters are added to FIGHTS: ${unplanned.join(', ')}.`,
+    );
+  }
+  if (skipped.length) lines.push('', 'Left out (not plain data):', '', ...skipped.map((s) => `- \`${s}\``));
+  mkdirSync(dirname(REPORT), { recursive: true });
+  writeFileSync(REPORT, lines.join('\n') + '\n');
+  console.log(lines.join('\n'));
 }
 
 // Every picture path in the data: the texts under imageUrl, imageRotated or alignmentImages, at any depth
