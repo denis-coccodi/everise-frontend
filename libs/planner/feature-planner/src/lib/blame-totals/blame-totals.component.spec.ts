@@ -57,10 +57,26 @@ describe('BlameTotalsComponent', () => {
 
   it('tells a guest that members can count them', async () => {
     const rendered = await renderPull();
-    TestBed.inject(AuthStore).signedOut();
+    // Asked who's signed in, the app hears nobody is.
+    TestBed.inject(AuthStore).getUser();
+    rendered.http
+      .expectOne('/user')
+      .flush({ errors: { body: ['Sign in'] } }, { status: 401, statusText: 'Unauthorized' });
     await rendered.settle();
 
     expect(button(rendered.page)).toBeUndefined();
     expect(rendered.page.querySelector('cdt-planner-blame-totals .note')?.textContent).toContain('Signed in');
+  });
+
+  it('says nothing of signing in while that is still being checked', async () => {
+    const rendered = await renderPull();
+    TestBed.inject(AuthStore).getUser();
+    await rendered.settle();
+
+    expect(button(rendered.page)).toBeUndefined();
+    expect(rendered.page.querySelector('cdt-planner-blame-totals .note')).toBeNull();
+    rendered.http
+      .expectOne('/user')
+      .flush({ errors: { body: ['Sign in'] } }, { status: 401, statusText: 'Unauthorized' });
   });
 });

@@ -37,6 +37,8 @@ export class BlameTotalsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly member = computed(() => this.auth.loggedIn());
+  // Known to be a guest only once the sign-in check is done, as the page's own guest note.
+  protected readonly guest = computed(() => this.auth.getUserLoaded() && !this.auth.loggedIn());
   // The open pull's fight, with all its pulls in the log.
   protected readonly encounter = computed(
     () => this.store.encounters().find((e) => e.pulls.some((p) => p.id === this.store.pullId())) ?? null,
