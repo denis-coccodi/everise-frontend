@@ -53,7 +53,7 @@ Before pushing, the checks in `CLAUDE.md` (the same as the required `test` check
 - **[Documentation](https://everise.dev/docs/frontend/)** (`docs/`): architecture, the theme, accessibility, the
   website's structure, development, deployment and each feature; the plain-language [site guide](https://everise.dev/guide/)
   is in `docs/_guide`.
-- **[Skills](.claude/skills)** and **[agents](.claude/agents)**: how work is done here, for people and Claude alike;
+- **[Skills](.claude/skills)**: how work is done here, for people and Claude alike; the agents and the
   shared ones come from the [everise plugin](https://github.com/denis-coccodi/everise-agents). Start with `CLAUDE.md`.
 
 Game data and images come from the backend, which caches them from [XIVAPI](https://v2.xivapi.com). FINAL FANTASY XIV
