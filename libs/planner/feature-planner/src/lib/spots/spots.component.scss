@@ -38,6 +38,13 @@
   }
 }
 
+// The warning (two players in one spot) takes no room until there is one: it
+// stays on the page, empty, to be heard when it appears.
+cdt-message:empty {
+  min-height: 0;
+  margin: 0;
+}
+
 .reset {
   margin-top: 0.5rem;
 }
