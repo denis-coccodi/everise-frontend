@@ -17,6 +17,3 @@ package-lock.json
 
 # Worktrees Claude agents work in, each a whole copy of the repo.
 /.claude/worktrees
-
-# wtfdig strategy data, written by scripts/wtfdig-import.mjs (kept as generated).
-/apps/everise/src/assets/wtfdig

@@ -3,19 +3,12 @@ name: Test and deploy staging
 # Pushes to main build the app and deploy it to staging. Any other branch can be
 # built and deployed to staging by hand: Actions → Test and deploy staging →
 # Run workflow → pick the branch. Pull requests only build.
-# The wtfdig workflow starts it on its own branch with deploy off, for the test check
-# its pull requests need (a workflow's pull requests don't start other workflows).
 # Production is deployed separately: see deploy-production.yaml.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      deploy:
-        description: Deploy the branch to staging after the tests
-        type: boolean
-        default: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -59,7 +52,7 @@ jobs:
 
   deploy-staging:
     needs: test
-    if: github.event_name != 'pull_request' && inputs.deploy != false
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Runs on pushes to main and on manual runs from any branch. There is one
     # staging Worker shared by all branches: the latest deploy wins. Deploys
