@@ -96,4 +96,10 @@ describe('the Worker', () => {
     expect(response.status).toBe(301);
     expect(response.headers.get('Location')).toBe('https://everise.dev/about?ref=x');
   });
+
+  it('takes off every slash at the end at once', async () => {
+    const response = await worker.fetch(new Request('https://everise.dev/about///'), env);
+
+    expect(response.headers.get('Location')).toBe('https://everise.dev/about');
+  });
 });
