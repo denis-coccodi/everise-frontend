@@ -15,8 +15,11 @@
   }
 }
 
+// The panel's width, up to what keeps each number near its name: names wrap, so it fits a phone; the scroller is
+// only for an unusually long name.
 table {
-  min-width: 20rem;
+  width: 100%;
+  max-width: 32rem;
   border-collapse: collapse;
 }
 
