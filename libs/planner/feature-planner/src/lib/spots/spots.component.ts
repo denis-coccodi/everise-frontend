@@ -22,9 +22,12 @@ export class SpotsComponent {
   readonly restored = output<void>();
 
   protected readonly options = SPOTS;
-  // Two players in one spot: the light parties can't be right.
+  // Two players in one spot: the light parties can't be right. Only this
+  // pull's party counts: the spots kept for the report also hold players of
+  // its other pulls.
   protected readonly shared = computed(() => {
-    const taken = Object.values(this.spots());
+    const spots = this.spots();
+    const taken = this.players().map((p) => spots[p.id]);
     const twice = SPOTS.filter((s) => taken.filter((t) => t === s).length > 1);
     return twice.length ? `${twice.join(', ')} ${twice.length === 1 ? 'is' : 'are'} given to two players.` : '';
   });

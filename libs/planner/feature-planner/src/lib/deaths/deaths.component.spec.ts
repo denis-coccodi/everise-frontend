@@ -41,6 +41,9 @@ describe('DeathsComponent', () => {
 
   it('says when nobody died', async () => {
     const { page } = await renderPull({ ...pullTimeline(), deaths: [] });
+    expect(page.querySelector('#planner-deaths .tally')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'In this pull Nobody',
+    );
     expect(page.querySelector('#planner-deaths-heading button')?.textContent?.trim()).toBe('Deaths in this pull (0)');
     expect(page.querySelector('#planner-deaths .note')?.textContent?.trim()).toBe('Nobody died in this pull.');
   });
@@ -122,5 +125,18 @@ describe('DeathsComponent', () => {
     const { page } = await renderPull(undefined, undefined, false);
 
     expect(page.querySelector('#planner-deaths-heading')).toBeNull();
+  });
+  it('puts who was blamed above the deaths, which scroll in a region of their own', async () => {
+    const { page } = await renderPull();
+    const section = page.querySelector('#planner-deaths');
+    const order = [...(section?.querySelectorAll('.tally, cdt-planner-blame-totals, .scroller') ?? [])].map((e) =>
+      e.classList.contains('tally') ? 'tally' : e.classList.contains('scroller') ? 'list' : 'totals',
+    );
+    expect(order).toEqual(['tally', 'totals', 'list']);
+    expect(section?.querySelector('#planner-blamed')?.textContent).toBe('Who was blamed');
+    expect(section?.querySelector('.tally')?.textContent).toContain('In this pull');
+    const list = section?.querySelector('.scroller');
+    expect(list?.getAttribute('role')).toBe('region');
+    expect(list?.querySelector('.death')).not.toBeNull();
   });
 });

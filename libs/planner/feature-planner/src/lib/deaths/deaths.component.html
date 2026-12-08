@@ -31,67 +31,74 @@
           (picked)="setSpot($event)"
           (restored)="resetSpots()"
         />
-        <cdt-planner-blame-totals [edits]="spotEdits()" />
+        <!-- Who was blamed, in this pull and over all of the fight's pulls, before the deaths themselves. -->
+        <div class="blamed" role="group" aria-labelledby="planner-blamed">
+          <h4 id="planner-blamed" class="blamed-heading">Who was blamed</h4>
+          <p class="tally"><span class="label">In this pull</span> {{ tally() || 'Nobody' }}</p>
+          <cdt-planner-blame-totals [edits]="spotEdits()" />
+        </div>
         @if (deaths().length) {
           <p class="note">
             As it was played, from the log: who died to what, why, and who is to blame. Deaths after a wipe was under
             way are blamed like the one that started it.
           </p>
-          @if (tally()) {
-            <p class="tally"><span class="label">Blamed</span> {{ tally() }}</p>
-          }
-          <ol class="deaths">
-            @for (d of deaths(); track $index) {
-              <li class="death">
-                <p class="head">
-                  <span class="time">{{ clock(d.at) }}</span>
-                  <span class="who">{{ name(d.player) }}</span>
-                  <span class="cause">{{ causes[d.cause] }}</span>
-                </p>
-                <p class="reason">{{ d.reason }}</p>
-                @let guide = guides().get(d);
-                @let map = maps().get(d);
-                @let shot = map?.snapshot;
-                <p class="blame"><span class="label">To blame</span> {{ blameOf(d) }}</p>
-                @if (alreadyDead().get(d); as dead) {
-                  <p class="dead"><span class="label">Already dead</span> {{ dead }}</p>
-                }
-                @if (map && (map.orbs ?? map.towers ?? map.placing); as placed) {
-                  @if (placed.off.length) {
-                    <p class="off"><span class="label">Out of position</span> {{ offText(map) }}</p>
-                  } @else {
-                    <p class="off"><span class="label">Positions</span> Everyone stood where the strategy puts them.</p>
+          <!-- Laptops: the list scrolls on its own, as the timeline does. -->
+          <div class="scroller" tabindex="0" role="region" aria-label="Deaths in this pull">
+            <ol class="deaths">
+              @for (d of deaths(); track $index) {
+                <li class="death">
+                  <p class="head">
+                    <span class="time">{{ clock(d.at) }}</span>
+                    <span class="who">{{ name(d.player) }}</span>
+                    <span class="cause">{{ causes[d.cause] }}</span>
+                  </p>
+                  <p class="reason">{{ d.reason }}</p>
+                  @let guide = guides().get(d);
+                  @let map = maps().get(d);
+                  @let shot = map?.snapshot;
+                  <p class="blame"><span class="label">To blame</span> {{ blameOf(d) }}</p>
+                  @if (alreadyDead().get(d); as dead) {
+                    <p class="dead"><span class="label">Already dead</span> {{ dead }}</p>
                   }
-                }
-                @if (guide || shot) {
-                  <div class="guide">
-                    <!-- The strategy's picture beside where everyone stood, to compare. -->
-                    <div class="compare">
-                      @if (guide?.picture; as picture) {
-                        <img class="picture" [src]="pictureUrl(picture)" [alt]="guide?.mechanic" loading="lazy" />
-                      }
-                      @if (shot) {
-                        <cdt-planner-death-snapshot
-                          [snapshot]="shot"
-                          [spots]="spots()"
-                          [died]="d.player"
-                          [off]="offIds(map)"
-                        />
+                  @if (map && (map.orbs ?? map.towers ?? map.placing); as placed) {
+                    @if (placed.off.length) {
+                      <p class="off"><span class="label">Out of position</span> {{ offText(map) }}</p>
+                    } @else {
+                      <p class="off">
+                        <span class="label">Positions</span> Everyone stood where the strategy puts them.
+                      </p>
+                    }
+                  }
+                  @if (guide || shot) {
+                    <div class="guide">
+                      <!-- The strategy's picture beside where everyone stood, to compare. -->
+                      <div class="compare">
+                        @if (guide?.picture; as picture) {
+                          <img class="picture" [src]="pictureUrl(picture)" [alt]="guide?.mechanic" loading="lazy" />
+                        }
+                        @if (shot) {
+                          <cdt-planner-death-snapshot
+                            [snapshot]="shot"
+                            [spots]="spots()"
+                            [died]="d.player"
+                            [off]="offIds(map)"
+                          />
+                        }
+                      </div>
+                      @if (guide) {
+                        <p>
+                          <span class="label">{{ guide.mechanic }}</span> {{ guide.about }}
+                        </p>
+                        @if (guide.spot) {
+                          <p><span class="label">Their spot</span> {{ guide.spot }}</p>
+                        }
                       }
                     </div>
-                    @if (guide) {
-                      <p>
-                        <span class="label">{{ guide.mechanic }}</span> {{ guide.about }}
-                      </p>
-                      @if (guide.spot) {
-                        <p><span class="label">Their spot</span> {{ guide.spot }}</p>
-                      }
-                    }
-                  </div>
-                }
-              </li>
-            }
-          </ol>
+                  }
+                </li>
+              }
+            </ol>
+          </div>
         } @else {
           <p class="note">Nobody died in this pull.</p>
         }

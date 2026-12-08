@@ -39,7 +39,7 @@
         <button type="button" cdtButton="outline-primary" size="sm" (click)="count()">
           Count blames over all {{ fight.pulls.length }} pulls of {{ fight.name }}
         </button>
-      } @else {
+      } @else if (guest()) {
         <p class="note">
           Signed in, you can count blames over all of this fight's pulls: each one is read from FFLogs, more than a
           guest's hour allows.

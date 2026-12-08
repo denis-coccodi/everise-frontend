@@ -36,4 +36,10 @@ describe('SpotsComponent', () => {
     const page = render({ 1: 'MT', 2: 'MT' }).nativeElement as HTMLElement;
     expect(page.querySelector('cdt-message')?.textContent).toContain('MT is given to two players.');
   });
+
+  it('counts only the players in this pull, not those of the report kept from its other pulls', () => {
+    // Player 3 was in another pull of the report, kept at MT.
+    const page = render({ 1: 'MT', 2: 'H2', 3: 'MT' }).nativeElement as HTMLElement;
+    expect(page.querySelector('cdt-message')?.textContent?.trim()).toBe('');
+  });
 });
