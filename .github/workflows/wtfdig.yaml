@@ -1,19 +1,14 @@
 # Keeps the planner's fight strategies up to date with wtfdig (scripts/wtfdig-import.mjs): every day, and by hand
-# from Actions → Update fight strategies from wtfdig → Run workflow. When wtfdig's data changed, it uploads the new
-# pictures to both R2 buckets (staging's and production's, under wtfdig/) and opens or updates a pull request with
-# the data, on the bot's own feature/wtfdig-update branch. The pictures go up first, so the data on main never names
-# a missing one. A run where only wtfdig's commit moved changes nothing.
+# from Actions → Update fight strategies from wtfdig → Run workflow. When wtfdig's data changed, it opens or
+# updates a pull request with it, on the bot's own feature/wtfdig-update branch. A run where only wtfdig's commit
+# moved changes nothing. The pictures the data names aren't handled here: the backend's daily workflow
+# (wtfdig-pictures.yaml) puts them in R2, half an hour before this one runs.
 name: Update fight strategies from wtfdig
 
 on:
   schedule:
     - cron: '17 5 * * *'
   workflow_dispatch:
-    inputs:
-      all:
-        description: Download and upload every picture again (to rebuild the buckets)
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -40,28 +35,18 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Read wtfdig
-        run: node scripts/wtfdig-import.mjs ${{ inputs.all && '--all' || '' }}
+        run: node scripts/wtfdig-import.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Check what changed
         id: changes
         run: |
-          echo "pictures=$(node -p "require('./tmp/wtfdig-pictures/upload.json').length")" >> "$GITHUB_OUTPUT"
           # index.json's encounters only change by hand: on its own, a new commit id isn't an update.
           if git diff --quiet -- "$DATA" ":(exclude)$DATA/index.json" && [ -z "$(git ls-files --others --exclude-standard -- "$DATA")" ]; then
             echo "data=false" >> "$GITHUB_OUTPUT"
           else
             echo "data=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Upload the new pictures
-        if: steps.changes.outputs.pictures != '0'
-        run: |
-          for bucket in everise-images-staging everise-images; do
-            npx wrangler r2 bulk put "$bucket" --remote --filename tmp/wtfdig-pictures/upload.json --content-type image/webp
-          done
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Open or update the pull request
         if: steps.changes.outputs.data == 'true'
         run: |
@@ -69,7 +54,7 @@ jobs:
           {
             cat tmp/wtfdig-report.md
             echo
-            echo "The new pictures are already in both R2 buckets. Made by the [wtfdig workflow]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID): check the deaths section on staging after merging."
+            echo "Made by the [wtfdig workflow]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID): check the deaths section on staging after merging."
           } > "$RUNNER_TEMP/body.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898732+github-actions[bot]@users.noreply.github.com"

@@ -2,28 +2,24 @@
 // the planner's deaths section: for each fight it covers, each strategy's phases and mechanics, with what every
 // role of each light party does (the guide's text and pictures, and where the picture marks their spot).
 //
-//   node scripts/wtfdig-import.mjs [commit] [--all]      (default: wtfdig's latest commit)
+//   node scripts/wtfdig-import.mjs [commit]      (default: wtfdig's latest commit)
 //
 // Writes apps/everise/src/assets/wtfdig/<fight>.json, index.json (FFLogs encounter → fight, and the commit) and
-// LICENSE (wtfdig's, which its data keeps). The pictures (about 140 MB: too much for git) live in R2. Only those the
-// committed data doesn't name yet are downloaded (all of them with --all), by the paths wtfdig uses, to
-// tmp/wtfdig-pictures, with upload.json listing them for `wrangler r2 bulk put`. The committed data's pictures are
-// always in R2: the pictures go up before the data naming them is merged (.github/workflows/wtfdig.yaml does both).
-// tmp/wtfdig-report.md sums up the run. wtfdig's author allows the pictures' use with credit, which the planner
-// shows next to them.
+// LICENSE (wtfdig's, which its data keeps), and sums up the run in tmp/wtfdig-report.md. The daily workflow
+// (.github/workflows/wtfdig.yaml) runs it and opens a pull request with the changes. The pictures the data names
+// never come here: the backend's own daily workflow puts them in R2 and serves them. wtfdig's author allows the
+// pictures' use with credit, which the planner shows next to them.
 //
 // wtfdig keeps each fight as TypeScript (src/routes/<patch>/<fight>/data.ts). Its files are only READ, never run:
 // the TypeScript parser turns them into a syntax tree, and only plain data is taken from it (text, numbers,
 // lists, objects, the file's own constants, and the calls that mark a spot on a picture or spread a table over
 // the eight roles, re-done here as data). Anything else is left out and listed.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import ts from 'typescript';
 
 const REPO = 'mczub/wtfdig';
 const OUT = 'apps/everise/src/assets/wtfdig';
-// The pictures go to R2 (served by the backend), not into git: they're written here (ignored) to upload.
-const PICTURES = 'tmp/wtfdig-pictures';
 const REPORT = 'tmp/wtfdig-report.md';
 
 // wtfdig's fights the planner covers, by their FFLogs encounters (checked by hand against FFLogs' zones: the
@@ -201,18 +197,6 @@ function reader(source, file, skipped) {
   return { constant, exported };
 }
 
-// The pictures the committed data names (so already in R2), as "<patch>/<fight>/<name>".
-function committedPictures() {
-  const known = new Set();
-  for (const route of Object.keys(FIGHTS)) {
-    const [patch, key] = route.split('/');
-    const file = join(OUT, `${key}.json`);
-    if (!existsSync(file)) continue;
-    collect(JSON.parse(readFileSync(file, 'utf8')), (url) => known.add(`${patch}/${url.replace(/^\.\//, '')}`));
-  }
-  return known;
-}
-
 // wtfdig's patch fights (src/routes/<patch>/<fight>/data.ts) not imported yet: each needs its FFLogs encounters
 // added to FIGHTS by hand.
 async function newFights(commit) {
@@ -223,13 +207,8 @@ async function newFights(commit) {
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  const all = args.includes('--all');
-  const commit =
-    args.find((a) => !a.startsWith('--')) ??
-    (await get(`https://api.github.com/repos/${REPO}/commits/main`, 'json')).sha;
+  const commit = process.argv[2] ?? (await get(`https://api.github.com/repos/${REPO}/commits/main`, 'json')).sha;
   mkdirSync(OUT, { recursive: true });
-  const known = all ? new Set() : committedPictures();
   const index = { source: `https://github.com/${REPO}`, commit, encounters: {} };
   const pictures = new Set();
   const skipped = [];
@@ -249,26 +228,13 @@ async function main() {
     console.log(`${route}: ${config.title}, ${strategies.length} strategies`);
   }
 
-  // The new pictures, where the data's "./<fight>/<name>" paths point (relative to the fight's patch folder), and
-  // the list to upload them under the backend's wtfdig/ prefix.
-  rmSync(PICTURES, { recursive: true, force: true });
-  mkdirSync(PICTURES, { recursive: true });
-  const upload = [];
-  for (const path of [...pictures].filter((p) => !known.has(p))) {
-    const name = path.slice(path.indexOf('/') + 1);
-    const file = `${PICTURES}/${name}`;
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, await get(raw(commit, `static/${path}`), 'bytes'));
-    upload.push({ key: `wtfdig/${name}`, file });
-  }
-  writeFileSync(join(PICTURES, 'upload.json'), JSON.stringify(upload, null, 2) + '\n');
   writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 2) + '\n');
   writeFileSync(join(OUT, 'LICENSE'), await get(raw(commit, 'LICENSE')));
 
   const unplanned = await newFights(commit);
   const lines = [
     `Fight strategies from [wtfdig ${commit.slice(0, 7)}](https://github.com/${REPO}/commit/${commit}): ` +
-      `${Object.keys(FIGHTS).length} fights, ${pictures.size} pictures, ${upload.length} of them new.`,
+      `${Object.keys(FIGHTS).length} fights, ${pictures.size} pictures.`,
   ];
   if (unplanned.length) {
     lines.push(
@@ -277,6 +243,7 @@ async function main() {
     );
   }
   if (skipped.length) lines.push('', 'Left out (not plain data):', '', ...skipped.map((s) => `- \`${s}\``));
+  mkdirSync(dirname(REPORT), { recursive: true });
   writeFileSync(REPORT, lines.join('\n') + '\n');
   console.log(lines.join('\n'));
 }
