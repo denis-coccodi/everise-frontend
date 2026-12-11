@@ -9,7 +9,8 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { PullTimeline } from '@everise/core/api-types';
+import type { ActionCatalog, PullTimeline } from '@everise/core/api-types';
+import type { ReferencedTimeline } from '@everise/planner/scheduler';
 import { AuthStore } from '@everise/auth/data-access';
 import {
   BlameRow,
@@ -109,9 +110,11 @@ export class BlameTotalsComponent {
   protected count() {
     const encounter = this.encounter();
     const code = this.store.code();
-    if (!encounter || !code || !this.member() || !this.ready()) return;
+    const { pull, catalog } = this.store;
+    if (!encounter || !code || !this.member() || !this.ready() || !pull.hasValue() || !catalog.hasValue()) return;
     const key = this.key();
-    const open = this.store.pull.value();
+    const open = pull.value();
+    const actions = catalog.value();
     const ids = encounter.pulls.map((p) => p.id);
     this.read.set({ key, basis: this.basis(), total: ids.length, done: 0, blames: [] });
     this.reading?.unsubscribe();
@@ -123,7 +126,7 @@ export class BlameTotalsComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((t) => {
-        const blame = t && this.judge(t, open);
+        const blame = t && this.judge(t, open, actions);
         this.read.update((r) =>
           r && r.key === key ? { ...r, done: r.done + 1, blames: blame ? [...r.blames, blame] : r.blames } : r,
         );
@@ -132,14 +135,14 @@ export class BlameTotalsComponent {
 
   // One pull judged as the deaths section judges the open one: by the strategy chosen, the spots with the user's
   // changes, and the other groups' kills read for the open pull (the same fight's). Only its blames are kept.
-  private judge(t: PullTimeline, open: PullTimeline): PullBlame {
+  private judge(t: PullTimeline, open: ReferencedTimeline, catalog: ActionCatalog): PullBlame {
     return untracked(() => {
       const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
       const strategy = this.strategies.strategy();
       const clears = open.clears ? { clears: open.clears, clearsFrom: open.clearsFrom } : {};
       const timeline = t.pullId === open.pullId ? open : { ...t, ...clears };
       const spots = pullSpots(t, fight, strategy, this.edits());
-      return pullBlame(t, pullDeaths(timeline, this.store.catalog.value(), fight, strategy, spots));
+      return pullBlame(t, pullDeaths(timeline, catalog, fight, strategy, spots));
     });
   }
 
