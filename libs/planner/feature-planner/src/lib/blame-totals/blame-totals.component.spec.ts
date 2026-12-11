@@ -40,6 +40,36 @@ describe('BlameTotalsComponent', () => {
     expect(page.querySelector('cdt-planner-blame-totals .note')?.textContent).toContain('Per pull');
   });
 
+  it('keeps the count after a spot changes, saying so, and counts again on a button', async () => {
+    const rendered = await renderPull();
+    const { page, http, fixture } = rendered;
+    click(rendered, button(page) as HTMLButtonElement);
+    http.expectOne(`/planner/reports/${CODE}/pulls/2`).flush({ ...pullTimeline(), pullId: 2, deaths: [] });
+    await rendered.settle();
+    const again = () =>
+      [...page.querySelectorAll<HTMLButtonElement>('cdt-planner-blame-totals button')].find((b) =>
+        b.textContent?.includes('Count again'),
+      );
+    expect(again()).toBeUndefined();
+
+    const select = page.querySelector<HTMLSelectElement>('#planner-spot-1');
+    if (!select) throw new Error('no dropdown');
+    select.value = 'OT';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    // The pulls' timelines weren't kept: the old count stays, marked, until it's counted again.
+    expect(page.querySelectorAll('cdt-planner-blame-totals tbody tr')).toHaveLength(2);
+    expect(page.querySelector('cdt-planner-blame-totals')?.textContent).toContain(
+      'Counted with another strategy or other spots than these.',
+    );
+    click(rendered, again() as HTMLButtonElement);
+    http.expectOne(`/planner/reports/${CODE}/pulls/2`).flush({ ...pullTimeline(), pullId: 2, deaths: [] });
+    await rendered.settle();
+    expect(again()).toBeUndefined();
+    expect(page.querySelectorAll('cdt-planner-blame-totals tbody tr')).toHaveLength(2);
+  });
+
   it("leaves out a pull that couldn't be read, and says so", async () => {
     const rendered = await renderPull();
     click(rendered, button(rendered.page) as HTMLButtonElement);

@@ -160,3 +160,10 @@ export interface BlameRow {
   blames: number;
   perPull: number;
 }
+
+// One pull's part in the blame totals (`pullBlame`): who was in it and whom each counted death blamed. It's all
+// `blameTotals` needs, so a pull's timeline can be let go as soon as it's judged.
+export interface PullBlame {
+  players: { id: number; name: string; job: string | null }[];
+  blamed: number[];
+}

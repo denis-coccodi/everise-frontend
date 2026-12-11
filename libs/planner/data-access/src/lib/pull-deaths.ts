@@ -6,7 +6,7 @@ import { strategyPartners } from './fight-strategy';
 import type { WtfdigFight } from './fight-strategy.model';
 import { playedDeaths } from './played-deaths';
 import { clockSpots, clockVotes } from './played-deaths-clock';
-import type { BlameRow, PlayedDeath, Spot, Spots } from './played-deaths.model';
+import type { BlameRow, PlayedDeath, PullBlame, Spot, Spots } from './played-deaths.model';
 import { autoSpots } from './played-deaths-spots';
 
 // Each player's spot in a pull: the log's, by the strategy's clock spots where it has them, with the user's changes
@@ -35,24 +35,29 @@ export function pullDeaths(
   return playedDeaths(pull, catalog, spots, partnersOf, knockbacks, placingOf);
 }
 
+// A pull's part in the blame totals: its players, and whom its deaths blamed. A death in a wipe already under way
+// repeats the blame of the one that started it, so it doesn't count (as in each pull's tally).
+export function pullBlame(timeline: PullTimeline, deaths: PlayedDeath[]): PullBlame {
+  return {
+    players: timeline.players.map(({ id, name, job }) => ({ id, name, job })),
+    blamed: deaths.filter((d) => d.cause !== 'cascade').flatMap((d) => d.blame),
+  };
+}
+
 // How often each player was blamed over a fight's pulls, and how often per pull they were in: someone in ten pulls
-// gathers more than someone in one. A death in a wipe already under way repeats the blame of the one that started it,
-// so it doesn't count (as in each pull's tally). Most blamed per pull first, then most pulls.
-export function blameTotals(pulls: { timeline: PullTimeline; deaths: PlayedDeath[] }[]): BlameRow[] {
+// gathers more than someone in one. Most blamed per pull first, then most pulls.
+export function blameTotals(pulls: PullBlame[]): BlameRow[] {
   const rows = new Map<number, BlameRow>();
-  for (const { timeline, deaths } of pulls) {
-    for (const p of timeline.players) {
+  for (const { players, blamed } of pulls) {
+    for (const p of players) {
       const row = rows.get(p.id) ?? { player: p.id, name: p.name, jobs: [], pulls: 0, blames: 0, perPull: 0 };
       row.pulls++;
       if (p.job && !row.jobs.includes(p.job)) row.jobs.push(p.job);
       rows.set(p.id, row);
     }
-    for (const d of deaths) {
-      if (d.cause === 'cascade') continue;
-      for (const id of d.blame) {
-        const row = rows.get(id);
-        if (row) row.blames++;
-      }
+    for (const id of blamed) {
+      const row = rows.get(id);
+      if (row) row.blames++;
     }
   }
   return [...rows.values()]
