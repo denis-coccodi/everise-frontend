@@ -6,9 +6,6 @@ description: Plan a party's heals and mitigations from its FFLogs report.
 
 # Fight Planner
 
-> The Fight Planner is still being built, so it's switched on only on the staging site for now. It will appear under **Tools** when it's released.
-{: .note}
-
 It plans a party's heals and mitigations for a pull of an Extreme, Savage or Ultimate fight, from that party's FFLogs report.
 
 ![A planned pull of Futures Rewritten (Ultimate): each player's actions as played next to the plan](/docs/frontend/screenshots/guide/fight-planner.png)

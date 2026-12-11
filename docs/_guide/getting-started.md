@@ -13,7 +13,7 @@ You don't need an account to:
 - read the home page's **Weekly** and **Hunts** tabs and the **Global Feed**;
 - browse the **Party Finder**, **Events** and **Venues**;
 - spin the **Duty Roulette** (Tataru, from the game, posts your result for you);
-- try the **Fight Planner**, with a small hourly allowance, where it's switched on.
+- try the **Fight Planner**, with a small hourly allowance.
 
 ## Signing up
 
