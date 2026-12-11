@@ -1,6 +1,6 @@
 import type { PullTimeline } from '@everise/core/api-types';
 import { actionCatalog, pullTimeline } from './planner-fixtures';
-import { blameTotals, pullDeaths, pullSpots } from './pull-deaths';
+import { blameTotals, pullBlame, pullDeaths, pullSpots } from './pull-deaths';
 import type { PlayedDeath } from './played-deaths.model';
 
 const death = (player: number, blame: number[], cause: PlayedDeath['cause'] = 'mechanic'): PlayedDeath => ({
@@ -21,10 +21,10 @@ const pull = (ids: number[], jobs: Record<number, string> = {}): PullTimeline =>
 describe('blameTotals', () => {
   it('counts each player’s blames over the pulls, and per pull they were in', () => {
     const rows = blameTotals([
-      { timeline: pull([1, 2]), deaths: [death(1, [1]), death(2, [1, 2])] },
-      { timeline: pull([1, 2]), deaths: [] },
-      { timeline: pull([1, 3]), deaths: [death(3, [3])] },
-      { timeline: pull([1]), deaths: [] },
+      pullBlame(pull([1, 2]), [death(1, [1]), death(2, [1, 2])]),
+      pullBlame(pull([1, 2]), []),
+      pullBlame(pull([1, 3]), [death(3, [3])]),
+      pullBlame(pull([1]), []),
     ]);
     expect(rows.map(({ name, pulls, blames, perPull }) => ({ name, pulls, blames, perPull }))).toEqual([
       // One blame in their only pull comes first, ahead of two over four;
@@ -36,15 +36,12 @@ describe('blameTotals', () => {
   });
 
   it('leaves out deaths in a wipe already under way, as each pull’s tally does', () => {
-    const [row] = blameTotals([{ timeline: pull([1]), deaths: [death(1, [1]), death(1, [1], 'cascade')] }]);
+    const [row] = blameTotals([pullBlame(pull([1]), [death(1, [1]), death(1, [1], 'cascade')])]);
     expect(row.blames).toBe(1);
   });
 
   it('lists players never blamed, and every job they played', () => {
-    const rows = blameTotals([
-      { timeline: pull([1, 2]), deaths: [] },
-      { timeline: pull([1, 2], { 2: 'WAR' }), deaths: [] },
-    ]);
+    const rows = blameTotals([pullBlame(pull([1, 2]), []), pullBlame(pull([1, 2], { 2: 'WAR' }), [])]);
     expect(rows.find((r) => r.player === 2)).toMatchObject({ blames: 0, perPull: 0, jobs: ['PLD', 'WAR'] });
   });
 });

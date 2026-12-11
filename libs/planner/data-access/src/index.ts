@@ -21,7 +21,7 @@ export { StrategiesStore } from './lib/strategies.store';
 export type { DeathGuide, WtfdigFight, WtfdigIndex } from './lib/fight-strategy.model';
 export { SPOTS, autoSpots, lightParty } from './lib/played-deaths-spots';
 export { clockSpots, clockVotes } from './lib/played-deaths-clock';
-export { blameTotals, pullDeaths, pullSpots } from './lib/pull-deaths';
+export { blameTotals, pullBlame, pullDeaths, pullSpots } from './lib/pull-deaths';
 export type {
   BlameRow,
   DeathCause,
@@ -30,6 +30,7 @@ export type {
   TowerSoaks,
   OutOfPosition,
   PlayedDeath,
+  PullBlame,
   PullSnapshot,
   Spot,
   Spots,

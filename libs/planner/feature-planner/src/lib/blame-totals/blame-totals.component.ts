@@ -1,14 +1,25 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { PullTimeline } from '@everise/core/api-types';
 import { AuthStore } from '@everise/auth/data-access';
 import {
   BlameRow,
   PlannerService,
+  PullBlame,
   PlannerStore,
   Spots,
   StrategiesStore,
   blameTotals,
+  pullBlame,
   pullDeaths,
   pullSpots,
 } from '@everise/planner/data-access';
@@ -18,7 +29,9 @@ import { catchError, concatMap, from, of, type Subscription } from 'rxjs';
 // How often each player was blamed over all of the fight's pulls in the log, and per pull they were in: someone in ten
 // pulls gathers more than someone in one. Each pull is judged as the deaths section judges the one open (the strategy
 // chosen, the spots with the user's changes, the other groups' kills read for it). Reading every pull costs FFLogs
-// lookups, so it's on a button, for members: a guest may read only 10 new pulls an hour.
+// lookups, so it's on a button, for members: a guest may read only 10 new pulls an hour. Each pull is judged as soon as
+// it's read and only its blames are kept (`pullBlame`), so a long progression's timelines aren't all held at once; a
+// change of strategy or spots afterwards asks for a new count.
 @Component({
   selector: 'cdt-planner-blame-totals',
   templateUrl: './blame-totals.component.html',
@@ -45,8 +58,17 @@ export class BlameTotalsComponent {
   );
   private readonly key = computed(() => `${this.store.code()}:${this.encounter()?.encounterId}`);
 
-  // The pulls read so far, for the report and fight they were read for.
-  private readonly read = signal<{ key: string; total: number; done: number; timelines: PullTimeline[] } | null>(null);
+  // What the pulls are judged by: the strategy chosen and the user's spot changes.
+  private readonly basis = computed(() => JSON.stringify([this.strategies.strategy(), this.edits()]));
+
+  // The pulls' blames so far, for the report and fight they were read for, and what they were judged by.
+  private readonly read = signal<{
+    key: string;
+    basis: string;
+    total: number;
+    done: number;
+    blames: PullBlame[];
+  } | null>(null);
   private reading?: Subscription;
   protected readonly progress = computed(() => {
     const r = this.read();
@@ -55,25 +77,22 @@ export class BlameTotalsComponent {
 
   protected readonly rows = computed<BlameRow[] | null>(() => {
     const r = this.read();
-    const { pull, catalog } = this.store;
-    if (!r || r.key !== this.key() || r.done < r.total || !catalog.hasValue()) return null;
-    const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
-    const strategy = this.strategies.strategy();
-    // The other groups' kills read for the open pull are of the same fight: each pull's evidence, as it would be open.
-    const open = pull.hasValue() ? pull.value() : null;
-    const clears = open?.clears ? { clears: open.clears, clearsFrom: open.clearsFrom } : {};
-    return blameTotals(
-      r.timelines.map((t) => {
-        const timeline = open && t.pullId === open.pullId ? open : { ...t, ...clears };
-        const spots = pullSpots(t, fight, strategy, this.edits());
-        return { timeline: t, deaths: pullDeaths(timeline, catalog.value(), fight, strategy, spots) };
-      }),
-    );
+    return r && r.key === this.key() && r.done === r.total ? blameTotals(r.blames) : null;
   });
+  // Counted with another strategy or other spots than the page has now.
+  protected readonly stale = computed(() => {
+    const r = this.read();
+    return !!r && r.key === this.key() && r.basis !== this.basis();
+  });
+  // Pulls can be judged once the open pull, the catalog and the fight's strategies (if any) are loaded.
+  protected readonly ready = computed(
+    () => this.store.pull.hasValue() && this.store.catalog.hasValue() && !this.strategies.fight.isLoading(),
+  );
+
   // Pulls that couldn't be read (archived, gone private, over the hour's lookups).
   protected readonly skipped = computed(() => {
     const r = this.read();
-    return r && r.key === this.key() ? r.total - r.timelines.length : 0;
+    return r && r.key === this.key() ? r.total - r.blames.length : 0;
   });
 
   protected readonly caption = computed(() => {
@@ -86,28 +105,42 @@ export class BlameTotalsComponent {
     return n === 1 ? "1 pull couldn't be read and is left out." : `${n} pulls couldn't be read and are left out.`;
   });
 
-  // Reads the fight's pulls in turn (the open one as it's loaded), then counts.
+  // Reads the fight's pulls in turn (the open one as it's loaded), judging each as it comes.
   protected count() {
     const encounter = this.encounter();
     const code = this.store.code();
-    if (!encounter || !code || !this.member()) return;
+    if (!encounter || !code || !this.member() || !this.ready()) return;
     const key = this.key();
-    const open = this.store.pull.hasValue() ? this.store.pull.value() : null;
+    const open = this.store.pull.value();
     const ids = encounter.pulls.map((p) => p.id);
-    this.read.set({ key, total: ids.length, done: 0, timelines: [] });
+    this.read.set({ key, basis: this.basis(), total: ids.length, done: 0, blames: [] });
     this.reading?.unsubscribe();
     this.reading = from(ids)
       .pipe(
         concatMap((id) =>
-          open?.pullId === id ? of(open) : this.service.pull(code, id).pipe(catchError(() => of(null))),
+          open.pullId === id ? of(open) : this.service.pull(code, id).pipe(catchError(() => of(null))),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((t) =>
+      .subscribe((t) => {
+        const blame = t && this.judge(t, open);
         this.read.update((r) =>
-          r && r.key === key ? { ...r, done: r.done + 1, timelines: t ? [...r.timelines, t] : r.timelines } : r,
-        ),
-      );
+          r && r.key === key ? { ...r, done: r.done + 1, blames: blame ? [...r.blames, blame] : r.blames } : r,
+        );
+      });
+  }
+
+  // One pull judged as the deaths section judges the open one: by the strategy chosen, the spots with the user's
+  // changes, and the other groups' kills read for the open pull (the same fight's). Only its blames are kept.
+  private judge(t: PullTimeline, open: PullTimeline): PullBlame {
+    return untracked(() => {
+      const fight = this.strategies.fight.hasValue() ? this.strategies.fight.value() : null;
+      const strategy = this.strategies.strategy();
+      const clears = open.clears ? { clears: open.clears, clearsFrom: open.clearsFrom } : {};
+      const timeline = t.pullId === open.pullId ? open : { ...t, ...clears };
+      const spots = pullSpots(t, fight, strategy, this.edits());
+      return pullBlame(t, pullDeaths(timeline, this.store.catalog.value(), fight, strategy, spots));
+    });
   }
 
   protected name(row: BlameRow) {

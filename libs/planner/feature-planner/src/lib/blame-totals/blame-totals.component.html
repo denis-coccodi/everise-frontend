@@ -33,10 +33,16 @@
           Per pull: blames divided by the pulls they were in. Deaths in a wipe already under way don't count.
           {{ skippedText() }}
         </p>
+        @if (stale()) {
+          <p class="note">Counted with another strategy or other spots than these.</p>
+          <button type="button" cdtButton="outline-primary" size="sm" (click)="count()" [disabled]="!ready()">
+            Count again
+          </button>
+        }
       } @else if (progress(); as p) {
         <p class="note" role="status">Reading pull {{ p.done + 1 }} of {{ p.total }}…</p>
       } @else if (member()) {
-        <button type="button" cdtButton="outline-primary" size="sm" (click)="count()">
+        <button type="button" cdtButton="outline-primary" size="sm" (click)="count()" [disabled]="!ready()">
           Count blames over all {{ fight.pulls.length }} pulls of {{ fight.name }}
         </button>
       } @else if (guest()) {
