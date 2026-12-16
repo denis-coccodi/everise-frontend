@@ -13,7 +13,12 @@
           <dl class="facts">
             @if (c.activeJob; as job) {
               <dt>Job</dt>
-              <dd>{{ job.name }}, level {{ job.level }}</dd>
+              <dd class="job">
+                @if (icon(job.icon); as src) {
+                  <img class="job-icon" [src]="src" alt="" width="24" height="24" />
+                }
+                {{ job.name }}, level {{ job.level }}
+              </dd>
             }
             <dt>Race</dt>
             <dd>{{ c.race }}, {{ c.clan }} {{ c.gender }}</dd>
@@ -37,7 +42,13 @@
             <ul class="jobs">
               @for (job of c.jobs; track job.name) {
                 <li>
-                  <span>{{ job.name }}</span
+                  <span class="job">
+                    @if (icon(job.icon); as src) {
+                      <img class="job-icon" [src]="src" alt="" width="20" height="20" />
+                    } @else {
+                      <span class="job-icon blank"></span>
+                    }
+                    {{ job.name }}</span
                   ><span class="level"><span class="visually-hidden">, level </span>{{ job.level }}</span>
                 </li>
               }

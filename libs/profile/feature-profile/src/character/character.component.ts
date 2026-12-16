@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { errorMessageOf } from '@everise/core/data-access';
+import { API_URL, gameImageUrl } from '@everise/core/http-client';
 import { ProfileService } from '@everise/profile/data-access';
 import { CardComponent, MessageComponent } from '@everise/ui/components';
 
@@ -18,6 +19,7 @@ export class CharacterComponent {
   readonly profileId = input.required<string>();
 
   private readonly service = inject(ProfileService);
+  private readonly apiUrl = inject(API_URL);
   protected readonly load = rxResource({
     params: () => this.profileId(),
     stream: ({ params }) => this.service.character(params),
@@ -25,4 +27,9 @@ export class CharacterComponent {
   protected readonly character = computed(() => (this.load.hasValue() ? this.load.value() : null));
   // Why it couldn't be shown, in the backend's words (no such character, the Lodestone down…).
   protected readonly error = computed(() => errorMessageOf(this.load));
+
+  // A combat job's framed icon, from the game data; classes, crafters and gatherers have none.
+  protected icon(id: number | undefined) {
+    return gameImageUrl(this.apiUrl, id);
+  }
 }

@@ -5224,6 +5224,7 @@ export interface components {
     JobLevel: {
       name: string;
       level: number;
+      icon?: number;
     };
     JobsResponse: {
       dataVersion: string | null;
