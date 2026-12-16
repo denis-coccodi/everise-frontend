@@ -72,4 +72,4 @@ The full rules are in the repository's skills (`.claude/skills`): `frontend-best
 
 ## Feature flags
 
-Each environment file has `features`, one `true`/`false` per feature still being built: `true` locally and on staging, `false` in `environment.prod.ts` until it's released. Only the app shell reads them, to leave out the feature's routes and nav links. Today the only flag is `planner`.
+Each environment file has `features`, one `true`/`false` per feature still being built: `true` locally and on staging, `false` in `environment.prod.ts` until it's released. Only the app shell reads them, to leave out the feature's routes and nav links. No feature is behind a flag today.

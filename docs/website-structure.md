@@ -14,7 +14,7 @@ The diagram is generated from the routes (`app.routes.ts` and each feature's `<f
 The navbar shows **Home**, then two groups:
 
 - **Community:** Party Finder, Venues, Events, The Waking Sands.
-- **Tools:** Duty Roulette, Market History, and Fight Planner (only where the `planner` flag is on).
+- **Tools:** Duty Roulette, Market History, and Fight Planner.
 
 ## Pages
 

@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { AuthGuard, discordLinkGuard } from '@everise/auth/data-access';
-import { environment } from '../environments/environment';
 
 // The site's pages. Each feature's own routes are in its library
 // (<feature>.routes.ts), loaded the first time one of its pages opens.
@@ -15,8 +14,6 @@ export const APP_ROUTES: Routes = [
   { path: 'home', redirectTo: '' },
   {
     path: 'about',
-    // The fight planner's card shows only where it's switched on.
-    data: { planner: environment.features.planner },
     loadChildren: () => import('@everise/home/feature-home').then((m) => m.ABOUT_ROUTES),
   },
   {
@@ -50,15 +47,10 @@ export const APP_ROUTES: Routes = [
     path: 'market-history',
     loadChildren: () => import('@everise/market/feature-market').then((m) => m.MARKET_ROUTES),
   },
-  // Still being built, so only where it's switched on (the trunk-based skill).
-  ...(environment.features.planner
-    ? [
-        {
-          path: 'planner',
-          loadChildren: () => import('@everise/planner/feature-planner').then((m) => m.PLANNER_ROUTES),
-        },
-      ]
-    : []),
+  {
+    path: 'planner',
+    loadChildren: () => import('@everise/planner/feature-planner').then((m) => m.PLANNER_ROUTES),
+  },
   {
     path: 'settings',
     canActivate: [AuthGuard],

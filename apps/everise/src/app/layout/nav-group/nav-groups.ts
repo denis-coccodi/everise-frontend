@@ -1,11 +1,10 @@
 import { IsActiveMatchOptions } from '@angular/router';
-import { environment } from '../../../environments/environment';
-import type { NavGroup, Features } from './nav-group.model';
+import type { NavGroup } from './nav-group.model';
 
 // The site's pages after Home, by what they are for: being with other
 // players, and tools for playing. A new page joins a group, so the bar keeps
-// its width. Pages of features switched off are left out.
-export function navGroups(features: Features): NavGroup[] {
+// its width.
+export function navGroups(): NavGroup[] {
   return [
     {
       label: 'Community',
@@ -27,13 +26,13 @@ export function navGroups(features: Features): NavGroup[] {
         // imported, so the roulette's code stays out of the main bundle.
         { label: 'Duty Roulette', icon: 'shuffle', path: '/roulette', query: { types: '1,3,6' } },
         { label: 'Market History', icon: 'chart', path: '/market-history' },
-        ...(features.planner ? [{ label: 'Fight Planner', icon: 'shield' as const, path: '/planner' }] : []),
+        { label: 'Fight Planner', icon: 'shield', path: '/planner' },
       ],
     },
   ];
 }
 
-export const NAV_GROUPS = navGroups(environment.features);
+export const NAV_GROUPS = navGroups();
 
 // A page's link is current on the page and below it (a listing's own page),
 // whatever its query string picks.

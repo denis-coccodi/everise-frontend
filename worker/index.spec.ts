@@ -60,17 +60,6 @@ describe('the Worker', () => {
     }
   });
 
-  it('answers the planner with the 404 page where it is switched off', async () => {
-    const off = { ...env, ASSETS: assets, API: { fetch: async () => new Response('', { status: 404 }) } };
-    const response = await worker.fetch(new Request('https://everise.dev/planner'), off);
-
-    expect(response.status).toBe(404);
-    expect(await response.text()).toContain('Page not found');
-
-    const head = await worker.fetch(new Request('https://everise.dev/planner', { method: 'HEAD' }), off);
-    expect(head.status).toBe(404);
-  });
-
   it('answers a post, venue or event the backend says is gone with the 404 page', async () => {
     const gone = { ...env, ASSETS: assets, API: { fetch: async () => new Response('', { status: 404 }) } };
     for (const path of ['/article/old-post', '/venues/03SsBX8Q1dkl', '/events/56133']) {

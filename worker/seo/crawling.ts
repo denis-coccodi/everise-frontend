@@ -21,6 +21,7 @@ const FIXED_PAGES = [
   '/roulette',
   '/waking-sands',
   '/about',
+  '/planner',
   '/privacy',
 ];
 
@@ -41,11 +42,9 @@ export function robotsTxt(siteUrl: string, production: boolean): string {
 }
 
 // The site's pages; without data (the backend unreachable), the fixed ones.
-// The fight planner's page once it's switched on (`planner`).
-export function sitemapXml(siteUrl: string, data: SitemapData | undefined, planner = false): string {
+export function sitemapXml(siteUrl: string, data: SitemapData | undefined): string {
   const entries = [
     ...FIXED_PAGES.map((path) => entry(siteUrl + path)),
-    ...(planner ? [entry(siteUrl + '/planner')] : []),
     ...(data?.dataCentres ?? []).map((name) => entry(siteUrl + dataCentrePage(name))),
     ...(data?.articles ?? []).map((article) =>
       entry(`${siteUrl}/article/${encodeURIComponent(article.id)}`, article.updatedAt),

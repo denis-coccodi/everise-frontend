@@ -19,5 +19,6 @@ export const environment = {
   webAnalyticsToken: '',
   // Features still being built, switched on where they may be seen (the
   // trunk-based skill): here and on staging, in production once released.
-  features: { planner: true },
+  // None today.
+  features: {},
 };
