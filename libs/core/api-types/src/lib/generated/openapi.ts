@@ -5225,6 +5225,8 @@ export interface components {
       name: string;
       level: number;
       icon?: number;
+      /** @enum {string} */
+      group: 'war-magic' | 'hand-land' | 'limited';
     };
     JobsResponse: {
       dataVersion: string | null;
