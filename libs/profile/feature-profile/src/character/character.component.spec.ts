@@ -22,10 +22,11 @@ const rose: LodestoneCharacter = {
   cityState: 'Limsa Lominsa',
   grandCompany: { name: 'Maelstrom', rank: 'Storm Captain' },
   freeCompany: { id: '9232', name: 'Everise' },
-  activeJob: { name: 'Machinist', level: 100 },
+  activeJob: { name: 'Machinist', level: 100, icon: 62131 },
   jobs: [
-    { name: 'Machinist', level: 100 },
-    { name: 'Paladin', level: 90 },
+    { name: 'Machinist', level: 100, icon: 62131 },
+    { name: 'Paladin', level: 90, icon: 62119 },
+    { name: 'Culinarian', level: 70 },
   ],
 };
 
@@ -54,7 +55,7 @@ describe('CharacterComponent', () => {
     expect(page.querySelector('.world')?.textContent).toBe('Odin [Light]');
     expect(page.querySelector('.portrait')?.getAttribute('src')).toBe(rose.portrait);
     const facts = Object.fromEntries(
-      [...page.querySelectorAll('.facts dt')].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]),
+      [...page.querySelectorAll('.facts dt')].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent?.trim()]),
     );
     expect(facts).toMatchObject({
       Job: 'Machinist, level 100',
@@ -64,7 +65,13 @@ describe('CharacterComponent', () => {
     expect([...page.querySelectorAll('.jobs li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
       'Machinist, level 100',
       'Paladin, level 90',
+      'Culinarian, level 70',
     ]);
+    // The game's job icons, where the job has one.
+    expect(
+      [...page.querySelectorAll('.jobs li')].map((li) => li.querySelector('img')?.getAttribute('src') ?? null),
+    ).toEqual(['/api/images/62131', '/api/images/62119', null]);
+    expect(page.querySelector('.facts .job-icon')?.getAttribute('src')).toBe('/api/images/62131');
     const link = page.querySelector('a.lodestone') as HTMLAnchorElement;
     expect(link.href).toBe(rose.url);
     expect(link.target).toBe('_blank');

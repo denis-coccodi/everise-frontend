@@ -87,6 +87,23 @@ cdt-message:empty {
   }
 }
 
+// The job's icon before its name; decorative, as the name says it.
+.job {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.job-icon {
+  flex: none;
+}
+
+// Keeps the names of jobs without an icon (crafters, gatherers, classes) in line with the rest.
+.blank {
+  width: 20px;
+  height: 20px;
+}
+
 .level {
   font-variant-numeric: tabular-nums;
   color: var(--color-primary-strong);
