@@ -1,0 +1,56 @@
+<section class="character" aria-labelledby="profile-character">
+  <h2 id="profile-character" class="xiv-label">Character</h2>
+  @if (character(); as c) {
+    <cdt-card>
+      <div class="layout">
+        <img class="portrait" [src]="c.portrait" [alt]="c.name + ', as the Lodestone shows them'" loading="lazy" />
+        <div class="details">
+          @if (c.title) {
+            <p class="title">{{ c.title }}</p>
+          }
+          <p class="name">{{ c.name }}</p>
+          <p class="world">{{ c.world }} [{{ c.dataCentre }}]</p>
+          <dl class="facts">
+            @if (c.activeJob; as job) {
+              <dt>Job</dt>
+              <dd>{{ job.name }}, level {{ job.level }}</dd>
+            }
+            <dt>Race</dt>
+            <dd>{{ c.race }}, {{ c.clan }} {{ c.gender }}</dd>
+            @if (c.freeCompany; as fc) {
+              <dt>Free company</dt>
+              <dd>{{ fc.name }}</dd>
+            }
+            @if (c.grandCompany; as gc) {
+              <dt>Grand Company</dt>
+              <dd>{{ gc.name }}, {{ gc.rank }}</dd>
+            }
+            <dt>City-state</dt>
+            <dd>{{ c.cityState }}</dd>
+            <dt>Nameday</dt>
+            <dd>{{ c.nameday }}</dd>
+            <dt>Guardian</dt>
+            <dd>{{ c.guardian }}</dd>
+          </dl>
+          @if (c.jobs.length) {
+            <h3 class="xiv-label">Levels</h3>
+            <ul class="jobs">
+              @for (job of c.jobs; track job.name) {
+                <li>
+                  <span>{{ job.name }}</span
+                  ><span class="level"><span class="visually-hidden">, level </span>{{ job.level }}</span>
+                </li>
+              }
+            </ul>
+          }
+          <a class="lodestone" [href]="c.url" target="_blank" rel="noopener noreferrer"
+            >On the Lodestone<span class="visually-hidden">: {{ c.name }} (opens in a new tab)</span></a
+          >
+        </div>
+      </div>
+    </cdt-card>
+  } @else if (load.isLoading()) {
+    <p class="note">Reading the Lodestone…</p>
+  }
+  <cdt-message tone="error">{{ error() }}</cdt-message>
+</section>

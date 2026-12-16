@@ -18,22 +18,27 @@ describe('ProfileComponent', () => {
     });
     const fixture = TestBed.createComponent(ProfileComponent);
     TestBed.inject(ProfileStore).getProfile('u-avar');
-    TestBed.inject(HttpTestingController)
-      .expectOne('/api/profiles/u-avar')
-      .flush({
-        profile: {
-          id: 'u-avar',
-          username: 'avar',
-          characterName: 'Avar Kriss',
-          server: 'Odin',
-          displayName: 'Avar Kriss (Odin)',
-          following: false,
-          bio: null,
-          image: '/avar.png',
-        },
-      });
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/profiles/u-avar').flush({
+      profile: {
+        id: 'u-avar',
+        username: 'avar',
+        characterName: 'Avar Kriss',
+        server: 'Odin',
+        displayName: 'Avar Kriss (Odin)',
+        following: false,
+        bio: null,
+        image: '/avar.png',
+      },
+    });
+    fixture.detectChanges();
+    // Their character, from the Lodestone: a member who entered one gets the section.
+    http
+      .expectOne('/api/profiles/u-avar/character')
+      .flush({ errors: { body: ['The Lodestone isn’t answering.'] } }, { status: 502, statusText: 'Bad Gateway' });
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('cdt-profile-character')).not.toBeNull();
 
     expect(page.querySelector('h1')?.textContent?.trim()).toBe('Avar Kriss (Odin)');
     expect(page.querySelector('.profile-ctas button')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(

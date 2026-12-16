@@ -3198,6 +3198,53 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/profiles/{id}/character': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A member's character, as the Lodestone shows them */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The character. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LodestoneCharacterResponse'];
+          };
+        };
+        /** @description An error; `errors.body` says what went wrong. */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/profiles/{id}/follow': {
     parameters: {
       query?: never;
@@ -5174,10 +5221,43 @@ export interface components {
       limited: boolean;
       icon: number;
     };
+    JobLevel: {
+      name: string;
+      level: number;
+    };
     JobsResponse: {
       dataVersion: string | null;
       fetchedAt: string | null;
       jobs: components['schemas']['Job'][];
+    };
+    LodestoneCharacter: {
+      id: string;
+      url: string;
+      name: string;
+      world: string;
+      dataCentre: string;
+      title?: string;
+      portrait: string;
+      face: string;
+      race: string;
+      clan: string;
+      gender: string;
+      nameday: string;
+      guardian: string;
+      cityState: string;
+      grandCompany?: {
+        name: string;
+        rank: string;
+      };
+      freeCompany?: {
+        id: string;
+        name: string;
+      };
+      activeJob?: components['schemas']['JobLevel'];
+      jobs: components['schemas']['JobLevel'][];
+    };
+    LodestoneCharacterResponse: {
+      character: components['schemas']['LodestoneCharacter'];
     };
     MarketHistoryResponse: {
       region: {

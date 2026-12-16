@@ -32,6 +32,8 @@ Open **Settings** from the account menu at the top right.
 
 Your profile shows your picture, your bio and your posts, with a tab for the posts you've favourited. Other members follow you from it.
 
+If you've entered your character's name and world, your profile also shows your character as the Lodestone does: their portrait, title, race, free company, Grand Company and the level of every job you've played, with a link to their Lodestone page. Click anyone's name on a post or comment to see theirs. It's read from the Lodestone at most once a day, so a new level or title can take a day to show. If it says the Lodestone has no such character, check the name and world in your settings.
+
 ## Notifications
 
 The bell at the top shows:

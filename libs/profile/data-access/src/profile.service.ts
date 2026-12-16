@@ -1,4 +1,4 @@
-import { Profile, ProfileResponse } from '@everise/core/api-types';
+import { LodestoneCharacter, LodestoneCharacterResponse, Profile, ProfileResponse } from '@everise/core/api-types';
 import { ApiService } from '@everise/core/http-client';
 import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -12,5 +12,12 @@ export class ProfileService {
     return this.apiService
       .get<ProfileResponse>('/profiles/' + encodeURIComponent(id))
       .pipe(map((data) => data.profile));
+  }
+
+  // The member's character as the Lodestone shows it (members only).
+  character(id: string): Observable<LodestoneCharacter> {
+    return this.apiService
+      .get<LodestoneCharacterResponse>(`/profiles/${encodeURIComponent(id)}/character`)
+      .pipe(map((data) => data.character));
   }
 }

@@ -37,3 +37,5 @@ Backend: [Authentication](/docs/backend/authentication.html).
 ## Profiles (`profile/*`, `/profile/<id>`)
 
 A member's picture, bio and posts, with a **Favorites** tab (`/profile/<id>/favorites`). Members follow from it. Waking Sands characters have profiles too (`character:<id>`), which nobody can follow.
+
+A member who entered their character (name and world) gets a **Character** card above the posts (`profile/feature-profile`'s `character/`), from `GET /api/profiles/:id/character`: the Lodestone's portrait, title, race and clan, job, free company, Grand Company, city-state, nameday, guardian and every levelled job, with a link to their Lodestone page. The backend reads the Lodestone at most once a day per character; when it can't find the character, or the Lodestone is down with nothing kept, the card says why in the backend's words.

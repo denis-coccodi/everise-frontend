@@ -1,0 +1,97 @@
+@use '../../../../ui/components/src/theme/breakpoints' as bp;
+
+// Uses the theme's role tokens only. The phone stacks the portrait over the details; wider screens put them side by side.
+.character {
+  margin-top: 1.5rem;
+}
+
+cdt-message:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+.layout {
+  display: grid;
+  gap: 1rem;
+
+  @include bp.up(md) {
+    grid-template-columns: minmax(0, 12rem) 1fr;
+    align-items: start;
+  }
+}
+
+// The Lodestone's full-body picture (640 × 873).
+.portrait {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+
+  @include bp.up(md) {
+    max-width: none;
+  }
+  height: auto;
+  aspect-ratio: 640 / 873;
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+  border: var(--border-width) solid var(--color-border);
+  object-fit: cover;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-contrast-muted);
+  font-style: italic;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--color-heading);
+}
+
+.world {
+  margin: 0 0 1rem;
+  color: var(--color-contrast-muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1rem;
+
+  dt {
+    color: var(--color-label);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.jobs {
+  display: grid;
+  // As many columns as fit a job's name and level ("Culinarian 100").
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 1rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-bottom: var(--border-width) solid var(--color-border-faint);
+  }
+}
+
+.level {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary-strong);
+}
+
+.note {
+  color: var(--color-contrast-muted);
+}

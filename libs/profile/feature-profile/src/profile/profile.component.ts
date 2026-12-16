@@ -3,12 +3,21 @@ import { RouterModule } from '@angular/router';
 import { AuthStore } from '@everise/auth/data-access';
 import { ProfileStore } from '@everise/profile/data-access';
 import { AvatarComponent, ButtonComponent, IconComponent, TabComponent, TabsComponent } from '@everise/ui/components';
+import { CharacterComponent } from '../character/character.component';
 
 @Component({
   selector: 'cdt-profile',
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
-  imports: [ButtonComponent, TabsComponent, TabComponent, RouterModule, IconComponent, AvatarComponent],
+  imports: [
+    ButtonComponent,
+    TabsComponent,
+    TabComponent,
+    RouterModule,
+    IconComponent,
+    AvatarComponent,
+    CharacterComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileComponent {
@@ -27,6 +36,10 @@ export class ProfileComponent {
   // A Waking Sands character's profile: nobody follows them, and only
   // admins change them.
   $isCharacter = computed(() => !!this.profileStore.character());
+  // A member who entered their character in the game: shown from the Lodestone.
+  $hasGameCharacter = computed(
+    () => !this.$isCharacter() && !!this.profileStore.characterName() && !!this.profileStore.server(),
+  );
 
   toggleFollowing() {
     if (this.$following()) {
