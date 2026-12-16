@@ -22,11 +22,12 @@ const rose: LodestoneCharacter = {
   cityState: 'Limsa Lominsa',
   grandCompany: { name: 'Maelstrom', rank: 'Storm Captain' },
   freeCompany: { id: '9232', name: 'Everise' },
-  activeJob: { name: 'Machinist', level: 100, icon: 62131 },
+  activeJob: { name: 'Machinist', level: 100, icon: 62131, group: 'war-magic' },
   jobs: [
-    { name: 'Machinist', level: 100, icon: 62131 },
-    { name: 'Paladin', level: 90, icon: 62119 },
-    { name: 'Culinarian', level: 70 },
+    { name: 'Machinist', level: 100, icon: 62131, group: 'war-magic' },
+    { name: 'Culinarian', level: 95, icon: 62115, group: 'hand-land' },
+    { name: 'Paladin', level: 90, icon: 62119, group: 'war-magic' },
+    { name: 'Blue Mage', level: 80, group: 'limited' },
   ],
 };
 
@@ -65,12 +66,19 @@ describe('CharacterComponent', () => {
     expect([...page.querySelectorAll('.jobs li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
       'Machinist, level 100',
       'Paladin, level 90',
-      'Culinarian, level 70',
+      'Culinarian, level 95',
+      'Blue Mage, level 80',
     ]);
     // The game's job icons, where the job has one.
     expect(
       [...page.querySelectorAll('.jobs li')].map((li) => li.querySelector('img')?.getAttribute('src') ?? null),
-    ).toEqual(['/api/images/62131', '/api/images/62119', null]);
+    ).toEqual(['/api/images/62131', '/api/images/62119', '/api/images/62115', null]);
+    // Grouped under headings, in the game's order.
+    expect([...page.querySelectorAll('h3')].map((h) => h.textContent)).toEqual([
+      'Disciples of War and Magic',
+      'Disciples of the Hand and Land',
+      'Limited jobs',
+    ]);
     expect(page.querySelector('.facts .job-icon')?.getAttribute('src')).toBe('/api/images/62131');
     const link = page.querySelector('a.lodestone') as HTMLAnchorElement;
     expect(link.href).toBe(rose.url);

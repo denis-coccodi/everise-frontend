@@ -37,10 +37,10 @@
             <dt>Guardian</dt>
             <dd>{{ c.guardian }}</dd>
           </dl>
-          @if (c.jobs.length) {
-            <h3 class="xiv-label">Levels</h3>
+          @for (group of jobGroups(); track group.id) {
+            <h3 class="xiv-label">{{ group.title }}</h3>
             <ul class="jobs">
-              @for (job of c.jobs; track job.name) {
+              @for (job of group.jobs; track job.name) {
                 <li>
                   <span class="job">
                     @if (icon(job.icon); as src) {
