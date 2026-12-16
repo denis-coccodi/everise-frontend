@@ -22,7 +22,7 @@ export const ABOUT_PARTS: readonly AboutPart[] = [
       "Plan your party's heals and mitigations for Extreme, Savage and Ultimate fights from an FFLogs report. " +
       'For every death in a pull it shows what killed them, where everyone stood, and whose mistake it was, ' +
       'by the strategy your static plays.',
-    feature: 'planner',
+    featured: true,
   },
   {
     title: 'Party Finder',

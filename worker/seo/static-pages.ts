@@ -28,9 +28,7 @@ function siteData(siteUrl: string): object[] {
 
 // The pages whose words don't come from data, by path. /party-finder and
 // its data centres are in party-finder-page.ts, posts in article-page.ts.
-// `planner`: the fight planner is switched on, and the home and About pages
-// link it.
-export function staticPage(path: string, siteUrl: string, options: { planner?: boolean } = {}): PageMeta | undefined {
+export function staticPage(path: string, siteUrl: string): PageMeta | undefined {
   switch (path) {
     case '/':
     case '/home':
@@ -46,9 +44,7 @@ export function staticPage(path: string, siteUrl: string, options: { planner?: b
             ['/party-finder', 'Party Finder: live listings on every data centre'],
             ['/venues', 'Venues: player-run taverns and clubs opening this week'],
             ['/events', 'Events: the community calendar for this week'],
-            ...(options.planner
-              ? ([['/planner', 'Fight planner: heals and mitigations from your FFLogs report']] as [string, string][])
-              : []),
+            ['/planner', 'Fight planner: heals and mitigations from your FFLogs report'],
             ['/market-history', 'Market History: the best price on every world of your region'],
             ['/roulette', 'Duty Roulette: let three reels pick your next run'],
             ['/waking-sands', 'The Waking Sands: talk with members and the Scions'],
@@ -78,12 +74,10 @@ export function staticPage(path: string, siteUrl: string, options: { planner?: b
             ],
           ) +
           `<h2>What's on the site</h2><p>${text(ABOUT_OPEN)}</p>` +
-          ABOUT_PARTS.filter((part) => !part.feature || options.planner)
-            .map(
-              (part) =>
-                `<h3><a href="${part.path}${part.view ? '?view=' + part.view : ''}">${text(part.title)}</a></h3><p>${text(part.text)}${part.membersOnly ? ' (members)' : ''}</p>`,
-            )
-            .join(''),
+          ABOUT_PARTS.map(
+            (part) =>
+              `<h3><a href="${part.path}${part.view ? '?view=' + part.view : ''}">${text(part.title)}</a></h3><p>${text(part.text)}${part.membersOnly ? ' (members)' : ''}</p>`,
+          ).join(''),
       };
     case '/roulette':
       return {

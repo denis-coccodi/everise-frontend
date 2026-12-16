@@ -5,8 +5,7 @@ const PLANNER_DESCRIPTION =
   'from an FFLogs report: when each healer and tank uses what, so every hit leaves the HP you choose. ' +
   'Open to everyone, no account needed to try it.';
 
-// The fight planner's page, once the planner is switched on (the backend
-// answers GET /api/planner/available). A report or pull opened in it
+// The fight planner's page. A report or pull opened in it
 // (/planner?report=…) is one group's log: it stays out of search results,
 // the planner itself its canonical page.
 export function plannerPage(url: URL): PageMeta {

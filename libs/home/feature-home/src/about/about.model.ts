@@ -9,7 +9,6 @@ export interface AboutPart {
   icon: 'shield' | 'party' | 'refresh' | 'bell' | 'compose' | 'calendar' | 'venue' | 'shuffle' | 'chart' | 'chat';
   text: string;
   membersOnly?: boolean;
-  // Shown only where that feature is switched on (the environment files'
-  // `features`, route data in app.routes.ts), as a card across the grid, first.
-  feature?: 'planner';
+  // A card across the grid, first: the newest part of the site.
+  featured?: boolean;
 }

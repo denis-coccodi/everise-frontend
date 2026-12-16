@@ -66,8 +66,6 @@ const EVENT_PAGE = /^\/events\/(\d+)\/?$/;
 const OLD_DATA_CENTRE_PAGE = /^\/party-finder\/([a-z]+)\/?$/i;
 // How long a page waits for the Party Finder before it's sent without it.
 const BOARD_WAIT_MS = 1500;
-// How long a page waits to learn whether the planner is on.
-const PLANNER_WAIT_MS = 1000;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -104,11 +102,8 @@ export default {
     } else if (pathname === '/robots.txt') {
       response = textResponse(robotsTxt(env.SITE_URL, indexable), 'text/plain');
     } else if (pathname === '/sitemap.xml') {
-      const [data, planner] = await Promise.all([
-        apiJson<SitemapData>(request, env, '/sitemap'),
-        plannerOn(request, env),
-      ]);
-      response = textResponse(sitemapXml(env.SITE_URL, data, planner), 'application/xml');
+      const data = await apiJson<SitemapData>(request, env, '/sitemap');
+      response = textResponse(sitemapXml(env.SITE_URL, data), 'application/xml');
     } else if (request.method === 'GET' || request.method === 'HEAD') {
       const meta = await pageMeta(request, env, pathname);
       response =
@@ -185,20 +180,9 @@ async function pageMeta(
     return partyFinderPage(dataCentre, board, env.SITE_URL, Date.now());
   }
   if (pathname === '/planner' || pathname === '/planner/') {
-    // Switched off, the app has no such page: not found.
-    return (await plannerOn(request, env)) ? plannerPage(new URL(request.url)) : NOT_FOUND;
+    return plannerPage(new URL(request.url));
   }
-  const path = pathname.replace(/(.)\/$/, '$1');
-  const home = path === '/' || path === '/home';
-  return staticPage(path, env.SITE_URL, {
-    planner: (home || path === '/about') && (await plannerOn(request, env)),
-  });
-}
-
-// Whether the fight planner is switched on: the backend only has its API
-// then (the `planner` feature), and answers 404 otherwise.
-async function plannerOn(request: Request, env: Env): Promise<boolean> {
-  return !!(await apiJson<{ available: boolean }>(request, env, '/planner/available', PLANNER_WAIT_MS));
+  return staticPage(pathname.replace(/(.)\/$/, '$1'), env.SITE_URL);
 }
 
 // The app, for any of its pages: its index.html (the assets answer 404 for

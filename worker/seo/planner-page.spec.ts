@@ -20,12 +20,10 @@ describe('the fight planner, for search engines', () => {
     expect(report.path).toBe('/planner');
   });
 
-  it('is in the sitemap and linked from the home page only once switched on', () => {
+  it('is in the sitemap and linked from the home page', () => {
     const data = { articles: [], dataCentres: [] };
 
-    expect(sitemapXml(SITE, data)).not.toContain('/planner');
-    expect(sitemapXml(SITE, data, true)).toContain('<loc>https://everise.dev/planner</loc>');
-    expect(staticPage('/', SITE)!.body).not.toContain('/planner');
-    expect(staticPage('/', SITE, { planner: true })!.body).toContain('<a href="/planner">');
+    expect(sitemapXml(SITE, data)).toContain('<loc>https://everise.dev/planner</loc>');
+    expect(staticPage('/', SITE)!.body).toContain('<a href="/planner">');
   });
 });
