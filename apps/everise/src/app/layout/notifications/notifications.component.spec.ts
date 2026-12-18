@@ -33,6 +33,7 @@ function notification(changes: Partial<Notification>): Notification {
     comment: null,
     partyFinder: null,
     role: null,
+    marketAlert: null,
     ...changes,
   };
 }

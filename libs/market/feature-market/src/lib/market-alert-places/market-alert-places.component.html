@@ -1,0 +1,47 @@
+<fieldset class="places">
+  <legend>Where to look</legend>
+  <p class="hint">
+    Up to {{ max() }}: whole regions, data centres or single worlds, in any mix. Picked: {{ places().length }}.
+  </p>
+  @for (region of regions(); track region.id) {
+    <details class="region" [open]="countIn(region) > 0">
+      <summary>
+        {{ region.name }}
+        @if (countIn(region); as count) {
+          <span class="count">{{ count }} picked</span>
+        }
+      </summary>
+      <cdt-checkbox
+        class="whole"
+        [checked]="has('region', region.id)"
+        (checkedChange)="toggle('region', region.id, $event)"
+        >All of {{ region.name }}</cdt-checkbox
+      >
+      @for (dc of region.dataCentres; track dc.name) {
+        <fieldset class="data-centre">
+          <legend class="visually-hidden">{{ dc.name }}</legend>
+          <cdt-checkbox
+            class="whole"
+            [checked]="has('data-centre', dc.name)"
+            (checkedChange)="toggle('data-centre', dc.name, $event)"
+            >All of {{ dc.name }}</cdt-checkbox
+          >
+          <div class="worlds">
+            @for (world of dc.worlds; track world.id) {
+              <cdt-checkbox
+                [checked]="has('world', world.name)"
+                (checkedChange)="toggle('world', world.name, $event)"
+                >{{ world.name }}</cdt-checkbox
+              >
+            }
+          </div>
+        </fieldset>
+      }
+    </details>
+  }
+  @if (over()) {
+    <p class="over" role="alert">
+      An alert can look in at most {{ max() }} places. Untick {{ places().length - max() }}.
+    </p>
+  }
+</fieldset>

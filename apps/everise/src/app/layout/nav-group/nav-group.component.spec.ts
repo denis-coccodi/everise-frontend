@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { NavGroupComponent } from './nav-group.component';
-import { NAV_GROUPS } from './nav-groups';
+import { NAV_GROUPS, navGroups } from './nav-groups';
 
 @Component({ template: '' })
 class BlankComponent {}
@@ -27,6 +27,13 @@ describe('NavGroupComponent', () => {
   }
 
   afterEach(() => document.body.replaceChildren());
+
+  it('leaves out the pages of features switched off', () => {
+    const tools = (on: boolean) => navGroups({ 'market-alerts': on })[1].pages.map((page) => page.label);
+
+    expect(tools(true)).toContain('Market Alerts');
+    expect(tools(false)).not.toContain('Market Alerts');
+  });
 
   it('lists the fight planner among the tools', () => {
     expect(NAV_GROUPS[1].pages.map((page) => page.label)).toContain('Fight Planner');

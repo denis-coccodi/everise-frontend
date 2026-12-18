@@ -1,0 +1,59 @@
+// Uses the theme's role tokens only (libs/ui/components/src/theme).
+
+@use '../../../../../ui/components/src/theme/breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+// The phone: icon and words, the buttons below. Tablets up: buttons on the right.
+.alert {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 0.75rem;
+  align-items: start;
+}
+
+@include bp.up(md) {
+  .alert {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+
+.icon {
+  border-radius: var(--radius-sm);
+}
+
+.about p {
+  margin: 0.15rem 0 0;
+}
+
+.name {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--color-contrast);
+  overflow-wrap: anywhere;
+}
+
+.places,
+.status {
+  font-size: 0.9rem;
+  color: var(--color-contrast-soft);
+}
+
+.status.hit {
+  color: var(--color-primary-strong);
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@include bp.up(md) {
+  .actions {
+    grid-column: auto;
+  }
+}

@@ -22,6 +22,7 @@ function notification(changes: Partial<Notification> = {}): Notification {
     comment: null,
     partyFinder: null,
     role: null,
+    marketAlert: null,
     ...changes,
   };
 }
@@ -90,6 +91,32 @@ describe('notification text', () => {
     expect(sentence(notificationParts(role('staging-tester')))).toBe('An admin made you a staging tester');
     expect(sentence(notificationParts(role('user')))).toBe('An admin made you a member');
     expect(notificationLink(role('user'))).toEqual({ path: ['/settings'] });
+  });
+
+  it("says a market alert's price and world, linked to the item's prices", () => {
+    const alert = (quantity: number) =>
+      notification({
+        id: 'market-alert:a1:1',
+        type: 'market-alert',
+        actors: [],
+        actorCount: 0,
+        article: null,
+        marketAlert: {
+          alertId: 'a1',
+          item: { id: 5111, name: 'Iron Ore', icon: 21204 },
+          price: 1250,
+          quantity,
+          world: 'Odin',
+          maxPrice: 1500,
+        },
+      });
+    expect(sentence(notificationParts(alert(1)))).toBe(
+      '[Iron Ore] is listed for 1,250 gil on Odin: your alert was 1,500 gil or less',
+    );
+    expect(sentence(notificationParts(alert(99)))).toBe(
+      '[Iron Ore] is listed for 1,250 gil on Odin (99 of them): your alert was 1,500 gil or less',
+    );
+    expect(notificationLink(alert(1))).toEqual({ path: ['/market-history'], query: { item: '5111' } });
   });
 
   it('says how long ago, shortly', () => {

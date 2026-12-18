@@ -33,6 +33,8 @@
       "/party-finder/*",
       "/market-history",
       "/market-history/",
+      "/market-alerts",
+      "/market-alerts/",
       "/venues",
       "/venues/*",
       "/events",

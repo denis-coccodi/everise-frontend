@@ -179,6 +179,12 @@ async function pageMeta(
     );
     return partyFinderPage(dataCentre, board, env.SITE_URL, Date.now());
   }
+  if (pathname === '/market-alerts' || pathname === '/market-alerts/') {
+    // Still behind its flag (market-alerts): switched off, the backend has
+    // no such API (404) and the app no such page. On, it asks for sign-in.
+    const off = (await apiRead(request, env, '/market/alerts')) === NOT_FOUND;
+    return off ? NOT_FOUND : undefined;
+  }
   if (pathname === '/planner' || pathname === '/planner/') {
     return plannerPage(new URL(request.url));
   }

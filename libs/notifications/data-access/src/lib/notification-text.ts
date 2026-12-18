@@ -12,6 +12,9 @@ const actor = (value: NotificationActor) => link(value.displayName, { path: ['/p
 // What an admin made the member, in words.
 const ROLE_NAMES: Record<string, string> = { 'staging-tester': 'a staging tester', user: 'a member' };
 
+// "1,250 gil".
+const gil = (amount: number) => `${amount.toLocaleString('en-US')} gil`;
+
 // Who did it, as Facebook says it: "Alisaie", "Alisaie and Alphinaud",
 // "Alisaie, Alphinaud and Tataru", "Alisaie, Alphinaud and 3 others".
 function names(actors: NotificationActor[], count: number): NotificationPart[] {
@@ -42,6 +45,15 @@ export function notificationParts(notification: Notification): NotificationPart[
         text(` on ${listing.dataCentre} is no longer up: it filled up, ended or was taken down`),
       ];
     }
+    case 'market-alert': {
+      const hit = notification.marketAlert;
+      if (!hit) return [text('One of your market alerts went off')];
+      return [
+        link(hit.item.name, notificationLink(notification)),
+        text(` is listed for ${gil(hit.price)} on ${hit.world}${hit.quantity > 1 ? ` (${hit.quantity} of them)` : ''}`),
+        text(`: your alert was ${gil(hit.maxPrice)} or less`),
+      ];
+    }
     case 'role':
       return [text(`An admin made you ${ROLE_NAMES[notification.role ?? ''] ?? notification.role}`)];
   }
@@ -49,11 +61,14 @@ export function notificationParts(notification: Notification): NotificationPart[
 
 // Where opening the notification leads: the post; a follower's profile; an
 // ended listing's data centre on the Party Finder (or the post it was shared
-// as); for a new role, the settings.
+// as); a market alert's item on Market History; for a new role, the settings.
 export function notificationLink(notification: Notification): NotificationTarget {
   if (notification.article) return { path: ['/article', notification.article.id] };
   if (notification.partyFinder) {
     return { path: ['/party-finder'], query: { dc: notification.partyFinder.dataCentre.toLowerCase() } };
+  }
+  if (notification.marketAlert) {
+    return { path: ['/market-history'], query: { item: String(notification.marketAlert.item.id) } };
   }
   if (notification.type === 'role') return { path: ['/settings'] };
   return { path: ['/profile', notification.actors[0]?.id ?? ''] };

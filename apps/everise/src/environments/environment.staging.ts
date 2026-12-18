@@ -9,5 +9,5 @@ export const environment = {
   // No Web Analytics: staging is behind Cloudflare Access, so only the team visits.
   webAnalyticsToken: '',
   // Every feature being built is switched on here (the trunk-based skill).
-  features: {},
+  features: { 'market-alerts': true },
 };

@@ -12,12 +12,13 @@ import { AvatarComponent, ButtonComponent, IconComponent, MessageComponent } fro
 import { filter } from 'rxjs';
 
 // What each kind shows on the picture: a heart, a speech bubble, a plus,
-// the Party Finder's people, a cog.
+// the Party Finder's people, a bell, a cog.
 const KIND_ICONS = {
   favorite: 'heart',
   comment: 'chat',
   follow: 'plus',
   'pf-ended': 'party',
+  'market-alert': 'bell',
   role: 'settings',
 } as const;
 
@@ -25,7 +26,8 @@ const KIND_ICONS = {
 // and one beside the Menu button on phones.
 let nextId = 0;
 
-// The site's own notifications (an ended listing, a new role) show its crest.
+// The site's own notifications (an ended listing, a market alert, a new role)
+// show its crest.
 const CREST = 'assets/images/everise-crest.png';
 
 // The header's bell, for signed-in members, as Facebook has it: a badge

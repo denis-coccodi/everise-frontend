@@ -10,7 +10,7 @@ import { FieldComponent, InputComponent } from '@everise/ui/components';
 @Component({
   selector: 'cdt-market-item-picker',
   templateUrl: './market-item-picker.component.html',
-  styleUrl: './market-item-picker.component.scss',
+  styleUrls: ['../item-search.scss', './market-item-picker.component.scss'],
   imports: [FieldComponent, InputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

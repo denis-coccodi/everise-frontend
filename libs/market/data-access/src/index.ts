@@ -7,3 +7,5 @@ export { MarketSearchStore, SEARCH_DELAY_MS } from './lib/market-search.store';
 export { MarketService, iconUrl } from './lib/market.service';
 export { MarketListingsStore } from './lib/market-listings.store';
 export type { WorldListing } from './lib/market-listings.model';
+export { MarketAlertsStore } from './lib/market-alerts.store';
+export type { MarketAlertSave } from './lib/market-alerts.model';

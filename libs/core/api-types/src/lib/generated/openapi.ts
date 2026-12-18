@@ -1687,6 +1687,164 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/market/alerts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The member's market alerts */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The alerts. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MarketAlertsResponse'];
+          };
+        };
+        /** @description An error; `errors.body` says what went wrong. */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Adds a market alert */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['NewMarketAlert'];
+        };
+      };
+      responses: {
+        /** @description The alert. */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MarketAlertResponse'];
+          };
+        };
+        /** @description An error; `errors.body` says what went wrong. */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/market/alerts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Changes a market alert's price, places or email, and re-arms it */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['MarketAlertUpdate'];
+        };
+      };
+      responses: {
+        /** @description The alert. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['MarketAlertResponse'];
+          };
+        };
+        /** @description An error; `errors.body` says what went wrong. */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    /** Deletes a market alert */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Deleted. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description An error; `errors.body` says what went wrong. */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/market/history': {
     parameters: {
       query?: never;
@@ -4616,6 +4774,24 @@ export interface components {
       };
       turnstileToken?: string;
     };
+    MarketAlertSettings: {
+      maxPrice: number;
+      /**
+       * @default all
+       * @enum {string}
+       */
+      quality: 'all' | 'nq' | 'hq';
+      places: {
+        /** @enum {string} */
+        type: 'region' | 'data-centre' | 'world';
+        name: string;
+      }[];
+      /** @default false */
+      email: boolean;
+    };
+    MarketAlertUpdate: {
+      alert: components['schemas']['MarketAlertSettings'];
+    };
     NewArticle: {
       article: {
         title: string;
@@ -4644,6 +4820,24 @@ export interface components {
     NewEventDiscordShare: {
       eventId: number;
       comment?: string;
+    };
+    NewMarketAlert: {
+      alert: {
+        maxPrice: number;
+        /**
+         * @default all
+         * @enum {string}
+         */
+        quality: 'all' | 'nq' | 'hq';
+        places: {
+          /** @enum {string} */
+          type: 'region' | 'data-centre' | 'world';
+          name: string;
+        }[];
+        /** @default false */
+        email: boolean;
+        item: number;
+      };
     };
     NewPartyFinderDiscordShare: {
       /** @enum {string} */
@@ -5262,6 +5456,46 @@ export interface components {
     LodestoneCharacterResponse: {
       character: components['schemas']['LodestoneCharacter'];
     };
+    MarketAlert: {
+      id: string;
+      item: {
+        id: number;
+        name: string;
+        icon: number;
+        canBeHq: boolean;
+      };
+      maxPrice: number;
+      /** @enum {string} */
+      quality: 'all' | 'nq' | 'hq';
+      places: {
+        /** @enum {string} */
+        type: 'region' | 'data-centre' | 'world';
+        name: string;
+      }[];
+      email: boolean;
+      paused: boolean;
+      lastHit: {
+        price: number;
+        world: number;
+        quantity: number;
+        /** Format: date-time */
+        at: string;
+      } | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    MarketAlertResponse: {
+      alert: components['schemas']['MarketAlert'];
+    };
+    MarketAlertsResponse: {
+      alerts: components['schemas']['MarketAlert'][];
+      limits: {
+        /** @constant */
+        alerts: 5;
+        /** @constant */
+        places: 10;
+      };
+    };
     MarketHistoryResponse: {
       region: {
         id: string;
@@ -5369,7 +5603,7 @@ export interface components {
       notifications: {
         id: string;
         /** @enum {string} */
-        type: 'favorite' | 'comment' | 'follow' | 'pf-ended' | 'role';
+        type: 'favorite' | 'comment' | 'follow' | 'pf-ended' | 'role' | 'market-alert';
         /** Format: date-time */
         at: string;
         seen: boolean;
@@ -5395,6 +5629,18 @@ export interface components {
           title: string;
         } | null;
         role: string | null;
+        marketAlert: {
+          alertId: string;
+          item: {
+            id: number;
+            name: string;
+            icon: number;
+          };
+          price: number;
+          quantity: number;
+          world: string;
+          maxPrice: number;
+        } | null;
       }[];
       unseenCount: number;
     };

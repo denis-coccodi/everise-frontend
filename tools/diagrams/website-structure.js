@@ -241,6 +241,18 @@ const SECTIONS = [
         to: [['guests: sign up', '/register', 'auth']],
       },
       {
+        path: '/market-alerts',
+        title: 'Market Alerts',
+        domain: 'market',
+        access: 'guarded',
+        routes: ['/market-alerts'],
+        lines: [
+          'Up to 5 items to watch, each with the most to pay and where to look (worlds, data centres, regions)',
+          'A notification (and an email if ticked) when one is listed for that or less · on staging only (the market-alerts feature flag)',
+        ],
+        to: [["an alert's item", '/market-history', 'market']],
+      },
+      {
         path: '/planner',
         title: 'Fight Planner',
         domain: 'planner',
@@ -248,7 +260,7 @@ const SECTIONS = [
         routes: ['/planner'],
         lines: [
           "A pull of an FFLogs report, hit by hit, with what covered each; the party's heals and mitigations planned",
-          'Report and pull in the address · still being built: on staging only (the planner feature flag)',
+          'Report and pull in the address',
         ],
         to: [['guests: sign up', '/register', 'auth']],
       },
@@ -323,6 +335,13 @@ const SECTIONS = [
           "Admins: the Waking Sands characters, members' roles",
         ],
         to: [['your profile', '/profile/:id', 'profile']],
+      },
+      {
+        path: '/about',
+        title: 'About Everise',
+        domain: 'home',
+        routes: ['/about'],
+        lines: ["What's on the site, part by part; linked from the footer"],
       },
       {
         path: '/privacy',

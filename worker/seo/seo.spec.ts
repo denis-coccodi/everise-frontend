@@ -117,6 +117,7 @@ describe('crawling', () => {
 
     expect(robots).toContain('Disallow: /api/');
     expect(robots).toContain('Disallow: /settings');
+    expect(robots).toContain('Disallow: /market-alerts');
     expect(robots).toContain('Sitemap: https://everise.dev/sitemap.xml');
     expect(robots).not.toMatch(/^Disallow: \/$/m);
   });

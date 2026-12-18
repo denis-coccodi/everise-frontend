@@ -1,12 +1,16 @@
 import { HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import {
+  MarketAlertResponse,
+  MarketAlertSettings,
+  MarketAlerts,
   MarketHistory,
   MarketItemResponse,
   MarketItemsResponse,
   MarketListings,
   MarketQuality,
   MarketRegions,
+  NewMarketAlert,
 } from '@everise/core/api-types';
 import { ApiService } from '@everise/core/http-client';
 
@@ -42,6 +46,24 @@ export class MarketService {
       '/market/listings',
       new HttpParams().set('region', region).set('item', item).set('quality', quality),
     );
+  }
+
+  // The member's market alerts, and how many they may keep.
+  alerts() {
+    return this.api.get<MarketAlerts>('/market/alerts');
+  }
+
+  addAlert(alert: NewMarketAlert['alert']) {
+    return this.api.post<MarketAlertResponse, NewMarketAlert>('/market/alerts', { alert });
+  }
+
+  // New settings re-arm the alert.
+  updateAlert(id: string, alert: MarketAlertSettings) {
+    return this.api.put<MarketAlertResponse, { alert: MarketAlertSettings }>(`/market/alerts/${id}`, { alert });
+  }
+
+  deleteAlert(id: string) {
+    return this.api.delete<void>(`/market/alerts/${id}`);
   }
 }
 

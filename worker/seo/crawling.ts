@@ -34,6 +34,7 @@ export function robotsTxt(siteUrl: string, production: boolean): string {
     'Disallow: /api/',
     'Disallow: /settings',
     'Disallow: /editor',
+    'Disallow: /market-alerts',
     'Disallow: /confirm-email',
     '',
     `Sitemap: ${siteUrl}/sitemap.xml`,

@@ -1,0 +1,27 @@
+@let shown = alert();
+<article class="alert" [attr.aria-labelledby]="'market-alert-' + shown.id">
+  <img class="icon" [src]="icon()" alt="" width="40" height="40" />
+  <div class="about">
+    <h3 class="name" [id]="'market-alert-' + shown.id">{{ shown.item.name }}</h3>
+    <p class="price">
+      {{ shown.maxPrice | number }} gil or less each, {{ quality() }}{{ shown.email ? ', by email too' : '' }}
+    </p>
+    <p class="places">In {{ places() }}</p>
+    @if (shown.paused && shown.lastHit; as hit) {
+      <p class="status hit">
+        Went off {{ hit.at | date: 'd MMM, HH:mm' }}: {{ hit.price | number }} gil each ({{ hit.quantity }}) on
+        {{ hitWorld() || 'a world' }}. It tells you again once the price has gone back above yours.
+      </p>
+    } @else {
+      <p class="status">Watching the market board.</p>
+    }
+  </div>
+  <div class="actions">
+    <button cdtButton="outline-secondary" size="sm" type="button" (click)="store.edit(shown.id)">
+      Change<span class="visually-hidden"> the {{ shown.item.name }} alert</span>
+    </button>
+    <button cdtButton="outline-danger" size="sm" type="button" (click)="store.remove(shown)">
+      Delete<span class="visually-hidden"> the {{ shown.item.name }} alert</span>
+    </button>
+  </div>
+</article>

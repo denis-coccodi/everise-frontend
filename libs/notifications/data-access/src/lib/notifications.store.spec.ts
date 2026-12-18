@@ -23,6 +23,7 @@ const list = (read: boolean): NotificationsResponse => ({
       comment: null,
       partyFinder: null,
       role: null,
+      marketAlert: null,
     },
   ],
 });
