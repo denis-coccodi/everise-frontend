@@ -36,3 +36,16 @@ Everything but the search is in the query string (`market-query.ts`), so a link 
 ```
 
 Only another item, region, quality or an earlier first day is read again; the rest is drawn from what's already there.
+
+## Market Alerts
+
+On staging only for now: behind the `market-alerts` flag. Backend: [Market alerts](/docs/backend/features/market-history.html).
+
+`/market-alerts` is for signed-in members (`AuthGuard`). A member keeps up to 5 alerts, each an item, the most to pay per unit, the quality and where to look: up to 10 places, any mix of regions, data centres and worlds. When a listing is that price or less, the member gets a notification (and an email if they ticked it); the alert then waits until the price has gone back above theirs. Saving a change re-arms it.
+
+- **`market/feature-market`** (`MarketAlertsComponent`, routes in `market-alerts.routes.ts`):
+  - **`cdt-market-alert-card`:** an alert, whether it went off (when, the price, how many and the world), with **Change** and **Delete**.
+  - **`cdt-market-alert-form`:** adds an alert or changes one, in place of its card. One form is open at a time.
+  - **`cdt-market-alert-item`:** a new alert's item, searched by name with `MarketSearchStore` (the styles shared with the history's picker are in `item-search.scss`).
+  - **`cdt-market-alert-places`:** a fold-out per region, with "All of" boxes for the region and each data centre, and the worlds. Past the limit it says how many to untick.
+- **`market/data-access`:** `MarketAlertsStore` reads the alerts and the regions together, and adds, saves and deletes. The limits come from the API's answer (`limits`).

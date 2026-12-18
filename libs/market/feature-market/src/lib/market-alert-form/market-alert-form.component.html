@@ -1,0 +1,42 @@
+<form [formRoot]="form" class="alert-form">
+  @if (alert(); as changing) {
+    <p class="item">
+      Alert for <strong>{{ changing.item.name }}</strong>
+    </p>
+  } @else {
+    <cdt-market-alert-item [item]="item()" (picked)="pick($event)" />
+  }
+
+  <div class="fields">
+    <cdt-field
+      label="Price (gil each)"
+      for="market-alert-price"
+      required
+      hint="You hear when one is listed for this or less."
+    >
+      <input id="market-alert-price" type="number" cdtInput inputmode="numeric" [formField]="form.maxPrice" />
+      <cdt-input-errors [field]="form.maxPrice" />
+    </cdt-field>
+    <cdt-field label="Quality" for="market-alert-quality">
+      <select id="market-alert-quality" cdtInput [formField]="form.quality">
+        <option value="all">Any quality</option>
+        <option value="nq">Normal quality</option>
+        @if (canBeHq()) {
+          <option value="hq">High quality</option>
+        }
+      </select>
+    </cdt-field>
+  </div>
+
+  <cdt-market-alert-places [regions]="store.regions()" [max]="maxPlaces()" [(places)]="places" />
+
+  <cdt-checkbox class="email" [(checked)]="email">Email me too</cdt-checkbox>
+
+  <cdt-message tone="error">{{ store.saveError() }}</cdt-message>
+  <div class="actions">
+    <button cdtButton type="submit" [disabled]="!ready() || store.saving()">
+      {{ store.saving() ? 'Saving…' : alert() ? 'Save the alert' : 'Add the alert' }}
+    </button>
+    <button cdtButton="outline-secondary" type="button" (click)="store.edit(null)">Cancel</button>
+  </div>
+</form>

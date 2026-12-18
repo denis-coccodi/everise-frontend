@@ -60,6 +60,23 @@ describe('the Worker', () => {
     }
   });
 
+  it('answers market alerts with the 404 page where they are switched off, with the app where on', async () => {
+    const answering = (status: number) => ({
+      ...env,
+      ASSETS: assets,
+      API: { fetch: async () => new Response('', { status }) },
+    });
+
+    const off = await worker.fetch(new Request('https://everise.dev/market-alerts'), answering(404));
+    expect(off.status).toBe(404);
+    expect(await off.text()).toContain('Page not found');
+
+    // On, the backend asks a visitor without a session to sign in.
+    const on = await worker.fetch(new Request('https://everise.dev/market-alerts'), answering(401));
+    expect(on.status).toBe(200);
+    expect(await on.text()).toBe('<html>app</html>');
+  });
+
   it('answers a post, venue or event the backend says is gone with the 404 page', async () => {
     const gone = { ...env, ASSETS: assets, API: { fetch: async () => new Response('', { status: 404 }) } };
     for (const path of ['/article/old-post', '/venues/03SsBX8Q1dkl', '/events/56133']) {

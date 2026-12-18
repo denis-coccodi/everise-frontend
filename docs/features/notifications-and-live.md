@@ -15,7 +15,8 @@ Backend: [Notifications and live updates](/docs/backend/features/notifications-a
   - The list is read when the member opens the bell, which marks them all seen.
 - **`notification-text.ts`:** words a notification as Facebook does ("Alisaie, Alphinaud and 3 others liked your post …"), in parts the header links to the members' profiles and the post.
 - **The bell** is in the header (`apps/everise/src/app/layout/notifications`).
-  - The site's own notifications (an ended Party Finder listing, a new role) show the free company's crest.
+  - The site's own notifications (an ended Party Finder listing, a market alert, a new role) show the free company's crest.
+  - A market alert names the item, the price and the world, and opens the item on Market History.
   - Opening a notification marks it read; **Mark all as read** marks them all.
 
 ## Live updates (`core/http-client`)

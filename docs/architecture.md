@@ -72,4 +72,4 @@ The full rules are in the repository's skills (`.claude/skills`): `frontend-best
 
 ## Feature flags
 
-Each environment file has `features`, one `true`/`false` per feature still being built: `true` locally and on staging, `false` in `environment.prod.ts` until it's released. Only the app shell reads them, to leave out the feature's routes and nav links. No feature is behind a flag today.
+Each environment file has `features`, one `true`/`false` per feature still being built: `true` locally and on staging, `false` in `environment.prod.ts` until it's released. Only the app shell reads them, to leave out the feature's routes and nav links. Behind a flag today: `market-alerts` (the Market Alerts page). Its address is also gated by the Worker: where the backend has no `/api/market/alerts` (404), `/market-alerts` gets the 404 page.

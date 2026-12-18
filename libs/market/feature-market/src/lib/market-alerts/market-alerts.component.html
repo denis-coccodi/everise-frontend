@@ -1,0 +1,57 @@
+<div class="alerts-page">
+  <header class="hero">
+    <h1 class="xiv-title">Market Alerts</h1>
+    <p>
+      Hear when an item is listed for your price or less, on the worlds, data centres or regions you'd travel to. You
+      get a notification, and an email if you like; then the alert waits until the price has gone back above yours.
+    </p>
+  </header>
+
+  @switch (store.loadState()) {
+    @case ('loading') {
+      <p class="note">Reading your alerts…</p>
+    }
+    @case ('error') {
+      <cdt-message tone="error">{{ store.loadError() }}</cdt-message>
+      <button cdtButton="outline-primary" type="button" (click)="store.load()">Try again</button>
+    }
+    @case ('loaded') {
+      <cdt-panel [heading]="'Your alerts: ' + store.alerts().length + ' of ' + (store.limits()?.alerts ?? 0)">
+        @if (store.alerts().length) {
+          <ul class="alerts">
+            @for (alert of store.alerts(); track alert.id) {
+              <li>
+                @if (store.editing() === alert.id) {
+                  <cdt-market-alert-form [alert]="alert" />
+                } @else {
+                  <cdt-market-alert-card [alert]="alert" />
+                }
+              </li>
+            }
+          </ul>
+        } @else if (store.editing() !== 'new') {
+          <p class="note">No alerts yet.</p>
+        }
+
+        @if (store.editing() === 'new') {
+          <h2 class="add-heading">A new alert</h2>
+          <cdt-market-alert-form />
+        } @else if (store.editing() === null) {
+          <!-- One form at a time: none while an alert is being changed. -->
+          @if (store.canAdd()) {
+            <button cdtButton type="button" class="add" (click)="store.edit('new')">Add an alert</button>
+          } @else {
+            <p class="note">That's the most alerts you can keep. Delete one to add another.</p>
+          }
+          <cdt-message tone="error">{{ store.saveError() }}</cdt-message>
+        }
+      </cdt-panel>
+    }
+  }
+
+  <p class="credits">
+    Prices from <a href="https://universalis.app" target="_blank" rel="noopener">Universalis</a>, which players' uploads
+    keep: an alert sees a listing once someone's upload has. Alerts are checked about every 10 minutes. See an item's
+    prices over time on <a routerLink="/market-history">Market History</a>.
+  </p>
+</div>

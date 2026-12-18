@@ -7,14 +7,14 @@ nav_order: 3
 
 ![Pages, what they show, where they lead](website-structure.svg)
 
-The diagram is generated from the routes (`app.routes.ts` and each feature's `<feature>.routes.ts`) and the navbar's groups (`nav-groups.ts`). Regenerate it with `node tools/diagrams/website-structure.js docs/website-structure.svg`. A new route needs a card in that script's `SECTIONS`, or it refuses to generate. Then refresh the PNG copy with a headless browser at the size the script prints, e.g. `msedge --headless=new --hide-scrollbars --window-size=1560,2635 --screenshot=docs/website-structure.png docs/website-structure.svg`. Both diagrams (this one and the libraries one in [Architecture](architecture.md)) share their colours, one per domain (`tools/diagrams/colours.js`).
+The diagram is generated from the routes (`app.routes.ts` and each feature's `<feature>.routes.ts`) and the navbar's groups (`nav-groups.ts`). Regenerate it with `node tools/diagrams/website-structure.js docs/website-structure.svg`. A new route needs a card in that script's `SECTIONS`, or it refuses to generate. Then refresh the PNG copy with a headless browser at the size the script prints, e.g. `msedge --headless=new --hide-scrollbars --window-size=1560,2242 --screenshot=docs/website-structure.png docs/website-structure.svg`. Both diagrams (this one and the libraries one in [Architecture](architecture.md)) share their colours, one per domain (`tools/diagrams/colours.js`).
 
 ## Navigation
 
 The navbar shows **Home**, then two groups:
 
 - **Community:** Party Finder, Venues, Events, The Waking Sands.
-- **Tools:** Duty Roulette, Market History, and Fight Planner.
+- **Tools:** Duty Roulette, Market History, Market Alerts (on staging only: the `market-alerts` flag), and Fight Planner.
 
 ## Pages
 
@@ -30,6 +30,7 @@ The navbar shows **Home**, then two groups:
 | The Waking Sands                      | `/waking-sands`                                                                | `waking-sands/feature-waking-sands`                                                | watch                                                | talk with the characters           |
 | Duty Roulette                         | `/roulette`                                                                    | `roulette/feature-roulette`                                                        | spin; Tataru posts the result                        | spin and post with a comment       |
 | Market History                        | `/market-history`                                                              | `market/feature-market`                                                            | what it does, and a sign-up                          | full charts                        |
+| Market Alerts (staging only)          | `/market-alerts`                                                               | `market/feature-market`                                                            | —                                                    | up to 5 price alerts               |
 | Fight Planner                         | `/planner`                                                                     | `planner/feature-planner`                                                          | plan, within 10 new reports and 10 new pulls an hour | plan                               |
 | Profile                               | `/profile/<id>`, `/profile/<id>/favorites`                                     | `profile/feature-profile`                                                          | read                                                 | follow                             |
 | Settings                              | `/settings`                                                                    | `settings/feature-settings`                                                        | —                                                    | account, appearance, admin windows |
