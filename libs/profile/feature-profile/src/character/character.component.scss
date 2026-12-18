@@ -15,23 +15,44 @@ cdt-message:empty {
   gap: 1rem;
 
   @include bp.up(md) {
-    grid-template-columns: minmax(0, 12rem) 1fr;
+    grid-template-columns: minmax(0, 14rem) 1fr;
     align-items: start;
+  }
+
+  // Shrunk much below its 880 pixels, the Lodestone's picture turns grainy.
+  @include bp.up(lg) {
+    grid-template-columns: minmax(0, 17rem) 1fr;
   }
 }
 
-// The Lodestone's full-body picture (640 × 873).
-.portrait {
+// The portrait opens at full size when clicked.
+.enlarge {
   display: block;
   width: 100%;
   max-width: 16rem;
+  margin: 0 auto;
 
   @include bp.up(md) {
     max-width: none;
   }
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: var(--radius-md);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+// The Lodestone's full-body picture (880 × 1200).
+.portrait {
+  display: block;
+  width: 100%;
   height: auto;
-  aspect-ratio: 640 / 873;
-  margin: 0 auto;
+  aspect-ratio: 880 / 1200;
   border-radius: var(--radius-md);
   border: var(--border-width) solid var(--color-border);
   object-fit: cover;
@@ -111,4 +132,20 @@ cdt-message:empty {
 
 .note {
   color: var(--color-contrast-muted);
+}
+
+// The portrait at full size in the dialog, as tall as the screen leaves room for.
+.large {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 200px);
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
 }
