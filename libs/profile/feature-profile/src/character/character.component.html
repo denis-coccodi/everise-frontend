@@ -3,7 +3,18 @@
   @if (character(); as c) {
     <cdt-card>
       <div class="layout">
-        <img class="portrait" [src]="c.portrait" [alt]="c.name + ', as the Lodestone shows them'" loading="lazy" />
+        <button type="button" class="enlarge" (click)="enlarged.set(true)">
+          <img class="portrait" [src]="c.portrait" [alt]="c.name + ', as the Lodestone shows them'" loading="lazy" />
+          <span class="visually-hidden"> (enlarge)</span>
+        </button>
+        @if (enlarged()) {
+          <cdt-dialog [heading]="c.name" [wide]="true" (dismissed)="enlarged.set(false)">
+            <img class="large" [src]="c.portrait" [alt]="c.name + ', as the Lodestone shows them'" />
+            <div class="actions">
+              <button type="button" cdtButton="secondary" size="sm" (click)="enlarged.set(false)">Close</button>
+            </div>
+          </cdt-dialog>
+        }
         <div class="details">
           @if (c.title) {
             <p class="title">{{ c.title }}</p>

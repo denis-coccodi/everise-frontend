@@ -86,6 +86,22 @@ describe('CharacterComponent', () => {
     expect(page.textContent).not.toContain('Reading the Lodestone');
   });
 
+  it('opens the portrait at full size when clicked, and closes it again', async () => {
+    const { fixture, http, page } = await render();
+    http.expectOne('/api/profiles/u-rose/character').flush({ character: rose });
+    await fixture.whenStable();
+    expect(page.querySelector('cdt-dialog')).toBeNull();
+
+    (page.querySelector('button.enlarge') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(page.querySelector('cdt-dialog h2')?.textContent).toBe("Ro'se Rya");
+    expect(page.querySelector('cdt-dialog .large')?.getAttribute('src')).toBe(rose.portrait);
+
+    (page.querySelector('cdt-dialog .actions button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(page.querySelector('cdt-dialog')).toBeNull();
+  });
+
   it("says why it can't show the character, in the backend's words", async () => {
     const { fixture, http, page } = await render();
 

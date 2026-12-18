@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { errorMessageOf } from '@everise/core/data-access';
 import { API_URL, gameImageUrl } from '@everise/core/http-client';
 import { ProfileService } from '@everise/profile/data-access';
-import { CardComponent, MessageComponent } from '@everise/ui/components';
+import { ButtonComponent, CardComponent, DialogComponent, MessageComponent } from '@everise/ui/components';
 
 // The groups a character's levels are listed in, with their headings.
 const JOB_GROUPS = [
@@ -18,7 +18,7 @@ const JOB_GROUPS = [
   selector: 'cdt-profile-character',
   templateUrl: './character.component.html',
   styleUrl: './character.component.scss',
-  imports: [CardComponent, MessageComponent],
+  imports: [ButtonComponent, CardComponent, DialogComponent, MessageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CharacterComponent {
@@ -39,6 +39,8 @@ export class CharacterComponent {
       (group) => group.jobs.length,
     );
   });
+  // The portrait at full size, over the page.
+  protected readonly enlarged = signal(false);
   // Why it couldn't be shown, in the backend's words (no such character, the Lodestone down…).
   protected readonly error = computed(() => errorMessageOf(this.load));
 
